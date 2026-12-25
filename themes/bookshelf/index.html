@@ -934,5 +934,121 @@ function animate() {
 }
 animate();
 </script>
+
+<script>
+(() => {
+  const sp = new URLSearchParams(location.search);
+  const qLang = (sp.get('lang') || '').toLowerCase();
+  let lang = (qLang === 'en' || qLang === 'ko') ? qLang
+    : (localStorage.getItem('pg_lang') || ((navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en'));
+
+  const KO_TO_EN = [
+    ['← 갤러리', '← Gallery'],
+    ['시점 초기화', 'Reset View'], ['숲 전체', 'Reset View'], ['전체 성도', 'Reset View'],
+    ['전체 서재', 'Reset View'], ['도시 전체', 'Reset View'], ['군도 전체', 'Reset View'],
+    ['전체 전시관', 'Reset View'], ['노선 전체', 'Reset View'], ['유리구 전체', 'Reset View'], ['매장 전체', 'Reset View'],
+    ['전체 보기', 'All'], ['전체 숲', 'All'],
+    ['자동 회전', 'Auto Rotate'], ['자동 감상', 'Auto Tour'], ['열차 운행', 'Run Train'], ['턴테이블 회전', 'Spin Vinyl'],
+    ['열매만 강조', 'Releases Only'], ['행성만 강조', 'Releases Only'], ['표지 전시만', 'Releases Only'],
+    ['전망대만 강조', 'Releases Only'], ['등대만 강조', 'Releases Only'], ['대표작만 강조', 'Releases Only'],
+    ['기관차만 강조', 'Releases Only'], ['꽃만 강조', 'Releases Only'], ['명반만 강조', 'Releases Only'],
+    ['별자리 선', 'Star Lines'],
+    ['가지 라벨', 'Labels'], ['나무 이름표', 'Labels'], ['이름표', 'Labels'], ['책장 이름표', 'Labels'],
+    ['빌딩 이름표', 'Labels'], ['항구 이름표', 'Labels'], ['전시관 이름', 'Labels'],
+    ['역 이름표', 'Labels'], ['존 이름표', 'Labels'], ['장르 이름표', 'Labels'],
+    ['밤 모드', 'Night'], ['낮 모드', 'Day'],
+    ['낮 · 봄숲', 'Day'], ['노을 숲', 'Sunset'], ['밤 · 반딧불', 'Firefly Night'],
+    ['깊은 우주', 'Deep Space'], ['성운 오로라', 'Nebula'], ['종이 천구도', 'Star Chart'],
+    ['심야 램프', 'Night Lamp'], ['햇살 서재', 'Daylight'],
+    ['사이버 야경', 'Cyber Night'], ['맑은 도시', 'Day City'], ['골든 아워', 'Golden Hour'],
+    ['푸른 바다', 'Blue Sea'], ['노을 항해', 'Sunset Sea'], ['별빛 항해', 'Starry Sea'],
+    ['야간 오프닝', 'Night Opening'], ['자연광 미술관', 'Day Gallery'],
+    ['햇살 디오라마', 'Daylight'], ['황혼 급행', 'Twilight'], ['야간 침대열차', 'Night Train'],
+    ['아침 창가', 'Morning'], ['오후 온실', 'Greenhouse'], ['무드등 밤', 'Mood Night'],
+    ['주간 레코드 샵', 'Day Shop'], ['심야 LP 바', 'Night Bar'],
+    ['공개 저장소', 'Public'], ['공개 별', 'Public'], ['공개 책', 'Public'], ['공개 창문', 'Public'],
+    ['공개 범선', 'Public'], ['공개 작품', 'Public'], ['공개 객차', 'Public'], ['공개 다육이', 'Public'], ['공개 LP', 'Public'],
+    ['비공개(익명)', 'Private (Anon)'], ['비공개 노트(익명)', 'Private (Anon)'], ['비공개 캔버스(익명)', 'Private (Anon)'],
+    ['비공개 화물(익명)', 'Private (Anon)'], ['비공개 수정(익명)', 'Private (Anon)'], ['화이트라벨(익명)', 'Private (Anon)'],
+    ['출시작 열매', 'Releases'], ['출시작 행성', 'Releases'], ['출시작 에디션', 'Releases'],
+    ['출시작 전망대', 'Releases'], ['출시작 등대', 'Releases'], ['출시작 조각', 'Releases'],
+    ['출시작 기관차', 'Releases'], ['출시작 꽃', 'Releases'], ['출시작 골드반', 'Releases']
+  ];
+
+  const tools = document.querySelector('.hud-tools');
+  let langBtn = document.getElementById('btn-lang');
+  if (tools && !langBtn) {
+    langBtn = document.createElement('button');
+    langBtn.id = 'btn-lang';
+    langBtn.type = 'button';
+    langBtn.className = 'btn';
+    langBtn.setAttribute('translate', 'no');
+    tools.appendChild(langBtn);
+  }
+
+  function updateBackLink() {
+    const back = document.querySelector('.back-link');
+    if (!back) return;
+    const u = (sp.get('user') || '').trim();
+    const q = new URLSearchParams();
+    if (u) q.set('user', u);
+    q.set('lang', lang);
+    back.href = '../../index.html?' + q.toString();
+  }
+
+  function translateTextNodes(toEn) {
+    const targets = document.querySelectorAll('.back-link, .hud-tools .btn, .legend span');
+    targets.forEach(el => {
+      if (el.id === 'btn-lang') return;
+      if (!el.dataset.koHtml) el.dataset.koHtml = el.innerHTML;
+      if (!toEn) {
+        el.innerHTML = el.dataset.koHtml;
+        return;
+      }
+      let out = el.dataset.koHtml;
+      for (const [ko, en] of KO_TO_EN) {
+        if (out.includes(ko)) out = out.replaceAll(ko, en);
+      }
+      el.innerHTML = out;
+    });
+    const search = document.getElementById('search');
+    if (search) {
+      if (!search.dataset.koPh) search.dataset.koPh = search.placeholder;
+      search.placeholder = toEn ? 'Search group or repository...' : search.dataset.koPh;
+    }
+  }
+
+  function apply() {
+    document.documentElement.lang = lang;
+    if (langBtn) langBtn.textContent = lang === 'en' ? '🌐 한' : '🌐 EN';
+    translateTextNodes(lang === 'en');
+    updateBackLink();
+  }
+
+  if (langBtn) {
+    langBtn.addEventListener('click', () => {
+      lang = lang === 'en' ? 'ko' : 'en';
+      localStorage.setItem('pg_lang', lang);
+      const next = new URL(location.href);
+      next.searchParams.set('lang', lang);
+      history.replaceState(null, '', next);
+      apply();
+    });
+  }
+
+  // Re-apply after module script initializes dynamic buttons/moods
+  window.addEventListener('load', apply);
+  setTimeout(apply, 120);
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest && e.target.closest('#btn-mood, #btn-theme, #btn-sky')) {
+      setTimeout(() => {
+        const b = e.target.closest('.btn');
+        if (b) delete b.dataset.koHtml;
+        if (lang === 'en') translateTextNodes(true);
+      }, 10);
+    }
+  });
+})();
+</script>
 </body>
 </html>

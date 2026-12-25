@@ -6,122 +6,152 @@
     {
       "id": "tree-3d",
       "title": "그루",
+      "title_en": "Gru (Tree)",
       "subtitle": "배움과 작업의 나무",
+      "subtitle_en": "Tree of Learning & Making",
       "icon": "🌳",
       "status": "live",
       "category": "3D",
       "tags": ["three.js", "3d", "nature", "interactive", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/tree-3d/index.html",
-      "description": "하나의 나무에 계정·조직은 큰 가지, 저장소는 잎, 외부 출시작은 빛나는 열매로 피어나는 3D 인터랙티브 포트폴리오입니다."
+      "description": "하나의 나무에 계정·조직은 큰 가지, 저장소는 잎, 외부 출시작은 빛나는 열매로 피어나는 3D 인터랙티브 포트폴리오입니다.",
+      "description_en": "An interactive 3D tree where accounts & orgs form branches, repositories become leaves, and launched projects bloom as glowing fruits."
     },
     {
       "id": "forest-2d",
       "title": "숲",
+      "title_en": "Forest",
       "subtitle": "조직별 나무가 모여 이루는 3D 숲",
+      "subtitle_en": "3D Meadow Forest Diorama",
       "icon": "🌲",
       "status": "live",
       "category": "3D Diorama",
       "tags": ["three.js", "3d", "forest", "diorama", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/forest-2d/index.html",
-      "description": "각 계정과 조직이 독립된 3D 나무로 자라나 언덕과 시냇물이 흐르는 숲 디오라마를 이루고, 낮·노을·반딧불 밤 모드로 산책하듯 탐색하는 테마입니다."
+      "description": "각 계정과 조직이 독립된 3D 나무로 자라나 언덕과 시냇물이 흐르는 숲 디오라마를 이루고, 낮·노을·반딧불 밤 모드로 산책하듯 탐색하는 테마입니다.",
+      "description_en": "Each account or org grows into its own sculpted 3D tree across a meadow island with a winding creek and day, sunset, and firefly night moods."
     },
     {
       "id": "constellation",
       "title": "별자리",
+      "title_en": "Constellation",
       "subtitle": "3D 밤하늘 천구에 수놓은 작업의 궤적",
+      "subtitle_en": "3D Celestial Observatory",
       "icon": "✨",
       "status": "live",
       "category": "3D Observatory",
       "tags": ["three.js", "3d", "space", "constellation", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/constellation/index.html",
-      "description": "황동 천구의 고리 아래 조직을 3D 별자리, 저장소를 빛나는 별, 출시작을 고리 달린 행성으로 수놓아 360도로 항해하는 우주 테마입니다."
+      "description": "황동 천구의 고리 아래 조직을 3D 별자리, 저장소를 빛나는 별, 출시작을 고리 달린 행성으로 수놓아 360도로 항해하는 우주 테마입니다.",
+      "description_en": "Explore 3D star clusters connected by constellation lines, ringed release planets, and rotating brass armillary rings in deep space or star-chart modes."
     },
     {
       "id": "bookshelf",
       "title": "서재",
+      "title_en": "Bookshelf",
       "subtitle": "한 권씩 꺼내 보는 3D 프로젝트 서재",
+      "subtitle_en": "3D Architectural Library",
       "icon": "📚",
       "status": "live",
       "category": "3D Library",
       "tags": ["three.js", "3d", "books", "editorial", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/bookshelf/index.html",
-      "description": "따뜻한 원목 3D 책장 칸에 저장소를 책으로, 출시작을 앞면 표지 에디션으로 전시해 마우스로 꺼내 펼쳐보는 인터랙티브 서재 테마입니다."
+      "description": "따뜻한 원목 3D 책장 칸에 저장소를 책으로, 출시작을 앞면 표지 에디션으로 전시해 마우스로 꺼내 펼쳐보는 인터랙티브 서재 테마입니다.",
+      "description_en": "Browse repositories as tactile 3D hardcover books on oak shelves with pull-out hover animations, gold-framed release covers, and warm sconce lamps."
     },
     {
       "id": "skyline",
       "title": "스카이라인",
+      "title_en": "Skyline",
       "subtitle": "작업이 쌓여 높아지는 3D 도시",
+      "subtitle_en": "3D Growing City Skyline",
       "icon": "🏙️",
       "status": "live",
       "category": "3D City",
       "tags": ["three.js", "3d", "city", "cyberpunk", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/skyline/index.html",
-      "description": "조직이 고층 빌딩으로 솟아오르고 저장소는 불 켜진 창문, 출시작은 옥상 전망대 비콘으로 빛나는 3D 도시 테마입니다."
+      "description": "조직이 고층 빌딩으로 솟아오르고 저장소는 불 켜진 창문, 출시작은 옥상 전망대 비콘으로 빛나는 3D 도시 테마입니다.",
+      "description_en": "Organizations rise as 3D skyscrapers with glowing repository windows and rotating rooftop observatory beacons across cyber night, day, and golden hour."
     },
     {
       "id": "voyage",
       "title": "항해 일지",
+      "title_en": "Voyage",
       "subtitle": "섬과 배, 등대가 어우러지는 3D 항해",
+      "subtitle_en": "3D Ocean Archipelago",
       "icon": "⛵",
       "status": "live",
       "category": "3D Ocean",
       "tags": ["three.js", "3d", "ocean", "ship", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/voyage/index.html",
-      "description": "파도가 일렁이는 바다 위 조직별 섬을 중심으로 저장소 범선이 항해하고, 출시작이 회전 빛줄기 등대로 서 있는 3D 항해 테마입니다."
+      "description": "파도가 일렁이는 바다 위 조직별 섬을 중심으로 저장소 범선이 항해하고, 출시작이 회전 빛줄기 등대로 서 있는 3D 항해 테마입니다.",
+      "description_en": "Sailboats orbit sculpted 3D islands across animated ocean waves while launched projects shine as rotating lighthouses."
     },
     {
       "id": "museum",
       "title": "미술관",
+      "title_en": "Museum",
       "subtitle": "작품을 걸어 감상하는 3D 갤러리",
+      "subtitle_en": "3D White-Cube Art Gallery",
       "icon": "🏛️",
       "status": "live",
       "category": "3D Gallery",
       "tags": ["three.js", "3d", "museum", "art", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/museum/index.html",
-      "description": "화이트큐브 3D 전시관 벽면에 저장소를 절차적 모던아트 액자로 걸고, 출시작을 유리 진열대 중앙 조각으로 전시하는 미술관 테마입니다."
+      "description": "화이트큐브 3D 전시관 벽면에 저장소를 절차적 모던아트 액자로 걸고, 출시작을 유리 진열대 중앙 조각으로 전시하는 미술관 테마입니다.",
+      "description_en": "Stroll a 3D white-cube museum where repositories hang as procedural modernist artworks and releases gleam as glass-vitrine sculptures."
     },
     {
       "id": "railway",
       "title": "미니어처 기차역",
+      "title_en": "Railway",
       "subtitle": "선로 위를 달리는 3D 프로젝트 열차",
+      "subtitle_en": "3D Miniature Diorama Railway",
       "icon": "🚂",
       "status": "live",
       "category": "3D Diorama",
       "tags": ["three.js", "3d", "train", "diorama", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/railway/index.html",
-      "description": "원형 철도 디오라마 위 조직별 기차역 사이를 저장소 객차와 출시작 황금 기관차가 이어 달리는 3D 미니어처 기차역 테마입니다."
+      "description": "원형 철도 디오라마 위 조직별 기차역 사이를 저장소 객차와 출시작 황금 기관차가 이어 달리는 3D 미니어처 기차역 테마입니다.",
+      "description_en": "A charming 3D tabletop railway diorama where repository train cars and golden release locomotives glide past organization stations."
     },
     {
       "id": "terrarium",
       "title": "테라리움",
+      "title_en": "Terrarium",
       "subtitle": "유리구 안에서 자라나는 3D 생태계",
+      "subtitle_en": "3D Glass Botanical Dome",
       "icon": "🏝️",
       "status": "live",
       "category": "3D Botanical",
       "tags": ["three.js", "3d", "terrarium", "botanical", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/terrarium/index.html",
-      "description": "황동 프레임 유리구 안 이끼 언덕에 저장소가 다육이와 수정으로 자라고, 출시작이 빛나는 꽃으로 피어나는 3D 테라리움 테마입니다."
+      "description": "황동 프레임 유리구 안 이끼 언덕에 저장소가 다육이와 수정으로 자라고, 출시작이 빛나는 꽃으로 피어나는 3D 테라리움 테마입니다.",
+      "description_en": "Inside a brass-framed geodesic glass dome, repositories grow as 3D succulent rosettes and amethyst crystals while releases bloom into golden flowers."
     },
     {
       "id": "vinyl-shop",
       "title": "레코드 샵",
+      "title_en": "Vinyl Shop",
       "subtitle": "LP 재킷과 턴테이블로 탐색하는 3D 아카이브",
+      "subtitle_en": "3D Indie Record Store",
       "icon": "🎛️",
       "status": "live",
       "category": "3D Music",
       "tags": ["three.js", "3d", "vinyl", "music", "single-file"],
       "author": "portfolio-gallery",
       "entry": "./themes/vinyl-shop/index.html",
-      "description": "회전하는 3D 턴테이블과 원목 레코드 박스 속 LP 재킷을 마우스로 꺼내 보고, 출시작을 골드 명반으로 감상하는 레코드 샵 테마입니다."
+      "description": "회전하는 3D 턴테이블과 원목 레코드 박스 속 LP 재킷을 마우스로 꺼내 보고, 출시작을 골드 명반으로 감상하는 레코드 샵 테마입니다.",
+      "description_en": "Flip through procedural 3D LP album sleeves in wooden crates beside a spinning Hi-Fi turntable and gold-edition release records."
     }
   ]
 }

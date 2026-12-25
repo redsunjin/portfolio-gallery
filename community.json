@@ -6,12 +6,15 @@
     {
       "id": "redsunjin-gru",
       "title": "그루 · 배움과 작업의 나무",
+      "title_en": "Gru · Tree of Learning & Making",
       "author": "redsunjin",
       "github": "https://github.com/redsunjin",
       "theme": "tree-3d",
       "url": "https://redsunjin.github.io/.github/tree-3d.html",
       "role": "Creator · 1호 쇼케이스",
+      "role_en": "Creator · Showcase #1",
       "description": "여러 조직과 수백 개의 공개·비공개 저장소, 외부 출시작을 하나의 3D 인터랙티브 나무에 담아낸 첫 번째 그루 포트폴리오입니다.",
+      "description_en": "The inaugural 3D Gru portfolio uniting multiple organizations, hundreds of public & anonymized private repos, and launched apps on a single tree.",
       "tags": ["그루", "3D", "1호 쇼케이스", "개발자"],
       "featured": true,
       "addedAt": "2026-12-25"

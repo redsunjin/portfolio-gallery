@@ -168,43 +168,44 @@
 </style>
 </head>
 <body>
-<nav class="top-nav" aria-label="메인 메뉴">
+<nav class="top-nav" aria-label="Main Menu">
   <div class="top-nav-inner">
-    <a class="nav-brand" href="#">🌳 Portfolio Gallery</a>
+    <a class="nav-brand" href="#" translate="no">🌳 Portfolio Gallery</a>
     <div class="nav-links">
-      <a class="nav-link" href="#themes">테마 갤러리</a>
-      <a class="nav-link is-highlight" href="#community">갤러리 커뮤니티<span class="nav-pill" id="nav-comm-count">0</span></a>
-      <a class="nav-link" href="#howto">시작하기</a>
-      <a class="nav-link" href="https://github.com/redsunjin/portfolio-gallery" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-      <button class="btn primary" id="nav-submit-btn" type="button" style="padding:6px 12px;font-size:12.5px;">+ 내 갤러리 등록</button>
+      <a class="nav-link" href="#themes" data-i18n="navThemes">테마 갤러리</a>
+      <a class="nav-link is-highlight" href="#community"><span data-i18n="navCommunity">갤러리 커뮤니티</span><span class="nav-pill" id="nav-comm-count">0</span></a>
+      <a class="nav-link" href="#howto" data-i18n="navHowto">시작하기</a>
+      <a class="nav-link" href="https://github.com/redsunjin/portfolio-gallery" target="_blank" rel="noopener noreferrer" translate="no">GitHub ↗</a>
+      <button class="tab" id="lang-toggle" type="button" title="Switch Korean / English" translate="no">🌐 EN</button>
+      <button class="btn primary" id="nav-submit-btn" type="button" style="padding:6px 12px;font-size:12.5px;" data-i18n="navSubmit">+ 내 갤러리 등록</button>
     </div>
   </div>
 </nav>
 <main class="wrap">
   <header>
-    <span class="eyebrow">AGENT-NATIVE OPEN SOURCE · PORTFOLIO GALLERY</span>
-    <h1>Portfolio Gallery</h1>
-    <p class="lead">
-      개발자와 학생 누구나 GitHub 저장소를 하나의 표준 JSON(<code>portfolio.json</code>)으로 모아,
-      다양한 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.
+    <span class="eyebrow" translate="no">AGENT-NATIVE OPEN SOURCE · PORTFOLIO GALLERY</span>
+    <h1 translate="no">Portfolio Gallery</h1>
+    <p class="lead" id="hero-lead">
+      개발자와 학생 누구나 GitHub 저장소를 하나의 표준 JSON(<code translate="no">portfolio.json</code>)으로 모아,
+      다양한 3D 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.
     </p>
     <div class="stats-pill" id="stats">공식 데모 데이터를 불러오는 중...</div>
     <form class="try-bar" id="try-github-form">
-      <label for="gh-user-input">내 GitHub으로 바로 체험</label>
-      <input id="gh-user-input" type="text" placeholder="GitHub 아이디 입력 (예: octocat)" autocomplete="off" spellcheck="false">
-      <button class="btn primary" type="submit" id="gh-try-btn">내 작업으로 보기</button>
-      <button class="btn" type="button" id="gh-reset-btn" hidden>공식 데모로 돌아가기</button>
+      <label for="gh-user-input" data-i18n="tryLabel">내 GitHub으로 바로 체험</label>
+      <input id="gh-user-input" type="text" placeholder="GitHub 아이디 입력 (예: octocat)" autocomplete="off" spellcheck="false" translate="no">
+      <button class="btn primary" type="submit" id="gh-try-btn" data-i18n="tryBtn">내 작업으로 보기</button>
+      <button class="btn" type="button" id="gh-reset-btn" hidden data-i18n="tryReset">공식 데모로 돌아가기</button>
       <p class="try-hint" id="try-hint">로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.</p>
     </form>
   </header>
 
   <div class="toolbar" id="themes">
-    <h2>테마 갤러리 (<span id="theme-count">0</span>)</h2>
+    <h2><span data-i18n="themesHeading">테마 갤러리</span> (<span id="theme-count">0</span>)</h2>
     <div class="filter-group">
-      <button class="tab is-active" data-status="all" type="button">전체</button>
+      <button class="tab is-active" data-status="all" type="button" data-i18n="filterAll">전체</button>
       <button class="tab" data-status="live" type="button">Live</button>
       <button class="tab" data-status="planned" type="button">Planned / Idea</button>
-      <input id="hub-search" type="search" placeholder="테마·태그 검색..." aria-label="테마 검색">
+      <input id="hub-search" type="search" placeholder="테마·태그 검색..." aria-label="Search themes">
     </div>
   </div>
 
@@ -212,72 +213,72 @@
 
   <section class="community-section" id="community">
     <div class="toolbar" style="margin-top:0;">
-      <h2>🌍 갤러리 커뮤니티 (<span id="comm-count">0</span>)</h2>
+      <h2>🌍 <span data-i18n="commHeading">갤러리 커뮤니티</span> (<span id="comm-count">0</span>)</h2>
       <div class="filter-group" id="comm-filter-group">
-        <button class="tab is-active" data-comm-theme="all" type="button">전체</button>
-        <button class="btn primary" id="open-submit-btn" type="button" style="padding:7px 12px;font-size:12.5px;">+ 내 포트폴리오 등록</button>
+        <button class="tab is-active" data-comm-theme="all" type="button" data-i18n="filterAll">전체</button>
+        <button class="btn primary" id="open-submit-btn" type="button" style="padding:7px 12px;font-size:12.5px;" data-i18n="commSubmit">+ 내 포트폴리오 등록</button>
       </div>
     </div>
-    <p class="community-lead">
+    <p class="community-lead" id="comm-lead">
       Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다.
-      내 갤러리를 만들어 GitHub Pages에 올렸다면 <code>community.json</code> PR로 바로 등록해 보세요!
+      내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요!
     </p>
     <div class="grid" id="community-grid"></div>
   </section>
 
   <section class="howto" id="howto">
-    <h2>내 GitHub으로 만들고 키워나가는 3단계</h2>
+    <h2 data-i18n="howtoHeading">내 GitHub으로 만들고 키워나가는 3단계</h2>
     <div class="steps">
-      <div class="step">
+      <div class="step" id="step-1">
         <strong>1. 저장소 Fork &amp; 데이터 수집</strong>
-        학생·개발자 누구나 이 저장소를 Fork한 뒤 <code>node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.
+        학생·개발자 누구나 이 저장소를 Fork한 뒤 <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.
       </div>
-      <div class="step">
-        <strong>2. 원하는 테마로 키우고 확장</strong>
-        그루·숲·별자리·서재 4가지 테마로 바로 감상하고, <code>integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code>pg verify</code>로 검증합니다.
+      <div class="step" id="step-2">
+        <strong>2. 10가지 3D 테마로 키우고 확장</strong>
+        그루·숲·별자리·서재 등 10종 3D 테마로 바로 감상하고, <code translate="no">integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code translate="no">pg verify</code>로 검증합니다.
       </div>
-      <div class="step">
+      <div class="step" id="step-3">
         <strong>3. GitHub Pages로 성장 기록 공유</strong>
-        저장소 전체를 GitHub Pages로 열거나, <code>node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML 1장으로 내보내 이력서·블로그에 공유합니다.
+        저장소 전체를 GitHub Pages로 열거나, <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML 1장으로 내보내 이력서·블로그에 공유합니다.
       </div>
     </div>
   </section>
 
   <footer>
-    <span>MIT License · <a href="https://github.com/redsunjin/portfolio-gallery" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a> · Inspired by <a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener noreferrer">HKUDS/Game-Anything</a></span>
-    <span>Registry: <a href="./registry.json">registry.json</a> · Community: <a href="./community.json">community.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
+    <span>MIT License · <a href="https://github.com/redsunjin/portfolio-gallery" target="_blank" rel="noopener noreferrer" translate="no">GitHub Repository ↗</a> · Inspired by <a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener noreferrer" translate="no">HKUDS/Game-Anything</a></span>
+    <span translate="no">Registry: <a href="./registry.json">registry.json</a> · Community: <a href="./community.json">community.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
   </footer>
 </main>
 
 <dialog class="submit-dialog" id="submit-dialog" aria-labelledby="submit-dialog-title">
   <div class="dialog-head">
     <h3 id="submit-dialog-title">🌍 갤러리 커뮤니티에 내 포트폴리오 등록</h3>
-    <button class="dialog-close" id="close-submit-btn" type="button" aria-label="닫기">×</button>
+    <button class="dialog-close" id="close-submit-btn" type="button" aria-label="Close">×</button>
   </div>
-  <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">
-    아래 정보를 입력하면 <code>community.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.
+  <p id="submit-dialog-desc" style="margin:0 0 14px;font-size:13px;color:var(--muted);">
+    아래 정보를 입력하면 <code translate="no">community.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.
   </p>
   <div class="form-grid">
-    <label class="field">GitHub 아이디
-      <input id="sub-author" type="text" placeholder="예: your-github-id">
+    <label class="field"><span data-i18n="fieldAuthor">GitHub 아이디</span>
+      <input id="sub-author" type="text" placeholder="your-github-id" translate="no">
     </label>
-    <label class="field">사용한 테마
+    <label class="field"><span data-i18n="fieldTheme">사용한 테마</span>
       <select id="sub-theme"></select>
     </label>
-    <label class="field is-full">포트폴리오 제목
-      <input id="sub-title" type="text" placeholder="예: 나만의 배움과 작업의 나무">
+    <label class="field is-full"><span data-i18n="fieldTitle">포트폴리오 제목</span>
+      <input id="sub-title" type="text" placeholder="My Tree of Learning & Making">
     </label>
-    <label class="field is-full">배포된 포트폴리오 URL (GitHub Pages 등)
-      <input id="sub-url" type="url" placeholder="https://your-id.github.io/portfolio-gallery/">
+    <label class="field is-full"><span data-i18n="fieldUrl">배포된 포트폴리오 URL (GitHub Pages 등)</span>
+      <input id="sub-url" type="url" placeholder="https://your-id.github.io/portfolio-gallery/" translate="no">
     </label>
-    <label class="field is-full">한 줄 소개
-      <textarea id="sub-desc" rows="2" placeholder="예: 컴퓨터공학을 전공하며 만든 사이드 프로젝트와 학습 기록을 모았습니다."></textarea>
+    <label class="field is-full"><span data-i18n="fieldDesc">한 줄 소개</span>
+      <textarea id="sub-desc" rows="2" placeholder="A visual archive of my projects and learning journey."></textarea>
     </label>
   </div>
-  <pre class="json-preview" id="sub-json-preview"></pre>
+  <pre class="json-preview" id="sub-json-preview" translate="no"></pre>
   <div class="actions" style="justify-content:flex-end;">
-    <button class="btn" id="copy-json-btn" type="button">JSON 복사하기</button>
-    <a class="btn primary" href="./CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">PR 등록 가이드 보기 ↗</a>
+    <button class="btn" id="copy-json-btn" type="button" data-i18n="copyJson">JSON 복사하기</button>
+    <a class="btn primary" href="./CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" data-i18n="prGuide">PR 등록 가이드 보기 ↗</a>
   </div>
 </dialog>
 
@@ -290,6 +291,72 @@
   }
 
   const params = new URLSearchParams(location.search);
+
+  // Bilingual (KO / EN) engine with auto-detect + browser auto-translate support
+  const I18N = {
+    ko: {
+      pageTitle: 'Portfolio Gallery · 오픈소스 포트폴리오 시각화 갤러리',
+      navThemes: '테마 갤러리', navCommunity: '갤러리 커뮤니티', navHowto: '시작하기', navSubmit: '+ 내 갤러리 등록',
+      heroLead: '개발자와 학생 누구나 GitHub 저장소를 하나의 표준 JSON(<code translate="no">portfolio.json</code>)으로 모아, 다양한 3D 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.',
+      tryLabel: '내 GitHub으로 바로 체험', tryPlaceholder: 'GitHub 아이디 입력 (예: octocat)', tryBtn: '내 작업으로 보기', tryLoading: '불러오는 중...', tryReset: '공식 데모로 돌아가기',
+      tryHint: '로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.',
+      tryConnected: u => `@${u} 데이터로 연결되었습니다! 아래 10가지 3D 테마를 눌러 바로 감상해 보세요.`,
+      themesHeading: '테마 갤러리', filterAll: '전체', searchPlaceholder: '테마·태그 검색...',
+      commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록',
+      commLead: 'Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다. 내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요!',
+      howtoHeading: '내 GitHub으로 만들고 키워나가는 3단계',
+      step1: '<strong>1. 저장소 Fork &amp; 데이터 수집</strong>학생·개발자 누구나 이 저장소를 Fork한 뒤 <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.',
+      step2: '<strong>2. 10가지 3D 테마로 키우고 확장</strong>그루·숲·별자리·서재 등 10종 3D 테마로 바로 감상하고, <code translate="no">integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code translate="no">pg verify</code>로 검증합니다.',
+      step3: '<strong>3. GitHub Pages로 성장 기록 공유</strong>저장소 전체를 GitHub Pages로 열거나, <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML 1장으로 내보내 이력서·블로그에 공유합니다.',
+      dialogTitle: '🌍 갤러리 커뮤니티에 내 포트폴리오 등록',
+      dialogDesc: '아래 정보를 입력하면 <code translate="no">community.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.',
+      fieldAuthor: 'GitHub 아이디', fieldTheme: '사용한 테마', fieldTitle: '포트폴리오 제목', fieldUrl: '배포된 포트폴리오 URL (GitHub Pages 등)', fieldDesc: '한 줄 소개',
+      copyJson: 'JSON 복사하기', copiedJson: '복사 완료! ✓', prGuide: 'PR 등록 가이드 보기 ↗',
+      openTheme: t => `${t} 체험하기 ↗`, openUserTheme: u => `@${u} 보기 ↗`, officialDemo: '공식 데모', miniSample: '미니 샘플',
+      visitPortfolio: '포트폴리오 방문 ↗', tryAuthor: '테마 바꿔 체험', themeSuffix: ' 테마',
+      inviteTitle: '다음 주인공이 되어보세요', inviteDesc: '학생·개발자 누구나 이 오픈소스로 만든 나만의 포트폴리오를 커뮤니티에 등록하고 홍보할 수 있습니다.', inviteBtn: '+ 내 포트폴리오 등록하기',
+      langBtn: '🌐 EN'
+    },
+    en: {
+      pageTitle: 'Portfolio Gallery · Open-Source 3D GitHub Portfolio Showcase',
+      navThemes: 'Themes', navCommunity: 'Community', navHowto: 'Get Started', navSubmit: '+ Submit Portfolio',
+      heroLead: 'An agent-native open-source gallery that turns any developer or student\'s GitHub work (<code translate="no">portfolio.json</code>) into 10 interactive 3D visual portfolios — zero build, hosted free on GitHub Pages.',
+      tryLabel: 'Try Live with GitHub ID', tryPlaceholder: 'Enter GitHub username (e.g. octocat)', tryBtn: 'Preview My Work', tryLoading: 'Loading...', tryReset: 'Back to Official Demo',
+      tryHint: 'Instantly visualizes public repositories grouped by language across all 10 3D themes — no login or backend required.',
+      tryConnected: u => `Connected to @${u}! Click any of the 10 3D themes below to explore your work.`,
+      themesHeading: '3D Theme Gallery', filterAll: 'All', searchPlaceholder: 'Search themes or tags...',
+      commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio',
+      commLead: 'Discover real portfolios built and shared by developers and students using Portfolio Gallery. Deployed yours on GitHub Pages? Submit a PR to <code translate="no">community.json</code>!',
+      howtoHeading: 'Grow Your Own Gallery in 3 Steps',
+      step1: '<strong>1. Fork &amp; Collect Data</strong>Fork this repo and run <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>. Private repositories are automatically anonymized.',
+      step2: '<strong>2. Explore 10 3D Themes &amp; Extend</strong>Enjoy 10 live 3D themes or ask your AI coding agent using <code translate="no">AGENTS.md</code> &amp; <code translate="no">SKILL.md</code> to build a new theme and run <code translate="no">pg verify</code>.',
+      step3: '<strong>3. Publish Free on GitHub Pages</strong>Enable GitHub Pages on your fork, or run <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code> to bundle a single standalone HTML file.',
+      dialogTitle: '🌍 Submit Your Portfolio to Community',
+      dialogDesc: 'Fill in your details below to generate a ready-to-paste <code translate="no">community.json</code> entry, then open a Pull Request.',
+      fieldAuthor: 'GitHub Username', fieldTheme: 'Theme Used', fieldTitle: 'Portfolio Title', fieldUrl: 'Live Portfolio URL (GitHub Pages, etc.)', fieldDesc: 'Short Description',
+      copyJson: 'Copy JSON', copiedJson: 'Copied! ✓', prGuide: 'Open PR Guide ↗',
+      openTheme: t => `Explore ${t} ↗`, openUserTheme: u => `View @${u} ↗`, officialDemo: 'Official Demo', miniSample: 'Mini Sample',
+      visitPortfolio: 'Visit Portfolio ↗', tryAuthor: 'Try Other Themes', themeSuffix: ' theme',
+      inviteTitle: 'Be Featured Next', inviteDesc: 'Any student or developer can showcase their Portfolio Gallery creation here via a simple PR.', inviteBtn: '+ Submit My Portfolio',
+      langBtn: '🌐 한국어'
+    }
+  };
+
+  function detectLang() {
+    const q = (params.get('lang') || '').toLowerCase();
+    if (q === 'en' || q === 'ko') return q;
+    const saved = localStorage.getItem('pg_lang');
+    if (saved === 'en' || saved === 'ko') return saved;
+    return (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+  }
+  let lang = detectLang();
+  const T = () => I18N[lang];
+  const locThemeTitle = t => (lang === 'en' && t.title_en) ? t.title_en : t.title;
+  const locThemeSub = t => (lang === 'en' && t.subtitle_en) ? t.subtitle_en : t.subtitle;
+  const locThemeDesc = t => (lang === 'en' && t.description_en) ? t.description_en : t.description;
+  let lastStatsData = null;
+  let lastStatsIsLive = false;
+
   const statsEl = document.getElementById('stats');
   const tryForm = document.getElementById('try-github-form');
   const ghInput = document.getElementById('gh-user-input');
@@ -357,18 +424,23 @@
   }
 
   function renderStats(data, isLiveUser = false) {
+    lastStatsData = data;
+    lastStatsIsLive = isLiveUser;
     const repos = data.owners.flatMap(o => o.repos);
     const priv = repos.filter(r => r.private).length;
     const fruits = Object.values(data.releases || {}).reduce((s, a) => s + a.length, 0);
-    const stage = repos.length >= 80 ? '✨ 깊은 아카이브'
-      : repos.length >= 30 ? '🌳 울창한 작업실'
-      : repos.length >= 10 ? '🌿 자라나는 정원'
-      : '🌱 새싹 갤러리';
     const safeAuthor = escapeHtml(data.meta.author);
-    const label = isLiveUser ? `실시간 체험 · <strong>@${safeAuthor}</strong>` : `공식 데모 · <strong>${safeAuthor}</strong>`;
-    const groupLabel = isLiveUser ? '언어 그룹' : '조직';
-    statsEl.innerHTML =
-      `<span>${stage}</span> · ${label} · ${groupLabel} <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>${priv ? `(비공개 ${priv})` : ''} · 출시작 <strong>${fruits}</strong>`;
+    if (lang === 'en') {
+      const stage = repos.length >= 80 ? '✨ Deep Archive' : repos.length >= 30 ? '🌳 Thriving Studio' : repos.length >= 10 ? '🌿 Growing Garden' : '🌱 Seedling Gallery';
+      const label = isLiveUser ? `Live Preview · <strong translate="no">@${safeAuthor}</strong>` : `Official Demo · <strong translate="no">${safeAuthor}</strong>`;
+      const groupLabel = isLiveUser ? 'Languages' : 'Orgs';
+      statsEl.innerHTML = `<span>${stage}</span> · ${label} · ${groupLabel} <strong>${data.owners.length}</strong> · Repos <strong>${repos.length}</strong>${priv ? ` (${priv} private)` : ''} · Releases <strong>${fruits}</strong>`;
+    } else {
+      const stage = repos.length >= 80 ? '✨ 깊은 아카이브' : repos.length >= 30 ? '🌳 울창한 작업실' : repos.length >= 10 ? '🌿 자라나는 정원' : '🌱 새싹 갤러리';
+      const label = isLiveUser ? `실시간 체험 · <strong translate="no">@${safeAuthor}</strong>` : `공식 데모 · <strong translate="no">${safeAuthor}</strong>`;
+      const groupLabel = isLiveUser ? '언어 그룹' : '조직';
+      statsEl.innerHTML = `<span>${stage}</span> · ${label} · ${groupLabel} <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>${priv ? `(비공개 ${priv})` : ''} · 출시작 <strong>${fruits}</strong>`;
+    }
   }
 
   async function loadDemoStats() {
@@ -438,20 +510,21 @@
       const badgeClass = t.status === 'live' ? 'badge' : 'badge is-idea';
 
       let actionsHtml = '';
+      const langParam = `lang=${lang}`;
       if (t.status === 'live' && t.entry) {
         if (activeUser) {
           actionsHtml = `
-            <a class="btn primary" href="${escapeHtml(t.entry)}?user=${encodeURIComponent(activeUser)}">@${escapeHtml(activeUser)} 보기 ↗</a>
-            <a class="btn" href="${escapeHtml(t.entry)}">공식 데모</a>`;
+            <a class="btn primary" href="${escapeHtml(t.entry)}?user=${encodeURIComponent(activeUser)}&${langParam}">${escapeHtml(T().openUserTheme(activeUser))}</a>
+            <a class="btn" href="${escapeHtml(t.entry)}?${langParam}">${escapeHtml(T().officialDemo)}</a>`;
         } else {
           actionsHtml = `
-            <a class="btn primary" href="${escapeHtml(t.entry)}">${escapeHtml(t.title)} 체험하기 ↗</a>
-            <a class="btn" href="${escapeHtml(t.entry)}?data=../../data/portfolio.example.json">미니 샘플</a>`;
+            <a class="btn primary" href="${escapeHtml(t.entry)}?${langParam}">${escapeHtml(T().openTheme(locThemeTitle(t)))}</a>
+            <a class="btn" href="${escapeHtml(t.entry)}?data=../../data/portfolio.example.json&${langParam}">${escapeHtml(T().miniSample)}</a>`;
         }
       } else if (t.entry && /^https?:\/\//i.test(t.entry)) {
-        actionsHtml = `<a class="btn" href="${escapeHtml(safeHttpUrl(t.entry))}" target="_blank" rel="noopener noreferrer">참고 데모 ↗</a>`;
+        actionsHtml = `<a class="btn" href="${escapeHtml(safeHttpUrl(t.entry))}" target="_blank" rel="noopener noreferrer">Demo ↗</a>`;
       } else {
-        actionsHtml = `<a class="btn" href="./CONTRIBUTING.md">테마 기여하기</a>`;
+        actionsHtml = `<a class="btn" href="./CONTRIBUTING.md">Contribute</a>`;
       }
 
       card.innerHTML = `
@@ -460,10 +533,10 @@
             <span class="icon">${escapeHtml(t.icon || '🎨')}</span>
             <span class="${badgeClass}">${escapeHtml(badgeLabel)}</span>
           </div>
-          <h3>${escapeHtml(t.title)}</h3>
-          <div class="sub">${escapeHtml(t.subtitle)}</div>
-          <p>${escapeHtml(t.description)}</p>
-          <div class="tags">${(t.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}</div>
+          <h3>${escapeHtml(locThemeTitle(t))}</h3>
+          <div class="sub">${escapeHtml(locThemeSub(t))}</div>
+          <p>${escapeHtml(locThemeDesc(t))}</p>
+          <div class="tags">${(t.tags || []).map(tag => `<span class="tag" translate="no">#${escapeHtml(tag)}</span>`).join('')}</div>
         </div>
         <div class="actions">${actionsHtml}</div>`;
       grid.appendChild(card);
@@ -488,10 +561,10 @@
     renderGallery();
   });
 
-  document.querySelectorAll('.tab').forEach(btn => {
+  document.querySelectorAll('[data-status]').forEach(btn => {
     btn.addEventListener('click', () => {
       statusFilter = btn.dataset.status;
-      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('is-active', b === btn));
+      document.querySelectorAll('[data-status]').forEach(b => b.classList.toggle('is-active', b === btn));
       renderGallery();
     });
   });
@@ -536,24 +609,27 @@
       card.className = `card ${item.featured ? 'is-featured' : ''}`;
       const ghHref = safeHttpUrl(item.github || `https://github.com/${encodeURIComponent(item.author)}`);
       const siteHref = safeHttpUrl(item.url);
+      const itemTitle = (lang === 'en' && item.title_en) ? item.title_en : item.title;
+      const itemRole = (lang === 'en' && item.role_en) ? item.role_en : (item.role || locThemeTitle(tm));
+      const itemDesc = (lang === 'en' && item.description_en) ? item.description_en : (item.description || '');
       card.innerHTML = `
         <div>
           <div class="card-top">
             <span class="icon">${escapeHtml(tm.icon)}</span>
-            <span class="badge ${item.featured ? 'is-gold' : ''}">${escapeHtml(item.role || tm.title)}</span>
+            <span class="badge ${item.featured ? 'is-gold' : ''}">${escapeHtml(itemRole)}</span>
           </div>
-          <h3>${escapeHtml(item.title)}</h3>
+          <h3>${escapeHtml(itemTitle)}</h3>
           <div class="author-row">
-            <a href="${escapeHtml(ghHref)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(item.author)}</a>
+            <a href="${escapeHtml(ghHref)}" target="_blank" rel="noopener noreferrer" translate="no">@${escapeHtml(item.author)}</a>
             <span>·</span>
-            <span>${escapeHtml(tm.title)} 테마</span>
+            <span>${escapeHtml(locThemeTitle(tm))}${escapeHtml(T().themeSuffix)}</span>
           </div>
-          <p>${escapeHtml(item.description || '')}</p>
+          <p>${escapeHtml(itemDesc)}</p>
           <div class="tags">${(item.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}</div>
         </div>
         <div class="actions">
-          <a class="btn primary" href="${escapeHtml(siteHref)}" target="_blank" rel="noopener noreferrer">포트폴리오 방문 ↗</a>
-          <button class="btn" type="button" data-try-author="${escapeHtml(item.author)}">테마 바꿔 체험</button>
+          <a class="btn primary" href="${escapeHtml(siteHref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(T().visitPortfolio)}</a>
+          <button class="btn" type="button" data-try-author="${escapeHtml(item.author)}">${escapeHtml(T().tryAuthor)}</button>
         </div>`;
       card.querySelector('[data-try-author]')?.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -567,10 +643,10 @@
     invite.className = 'card is-invite';
     invite.innerHTML = `
       <span class="icon">🌱</span>
-      <h3>다음 주인공이 되어보세요</h3>
-      <p style="margin:0;">학생·개발자 누구나 이 오픈소스로 만든 나만의 포트폴리오를 커뮤니티에 등록하고 홍보할 수 있습니다.</p>
+      <h3>${escapeHtml(T().inviteTitle)}</h3>
+      <p style="margin:0;">${escapeHtml(T().inviteDesc)}</p>
       <div class="actions" style="margin-top:6px;">
-        <button class="btn primary" type="button" id="invite-submit-btn">+ 내 포트폴리오 등록하기</button>
+        <button class="btn primary" type="button" id="invite-submit-btn">${escapeHtml(T().inviteBtn)}</button>
       </div>`;
     invite.querySelector('#invite-submit-btn').addEventListener('click', openSubmitDialog);
     commGrid.appendChild(invite);
@@ -653,7 +729,52 @@
     }
   });
 
-  renderCommunity();
+  function applyLanguage() {
+    const t = T();
+    document.documentElement.lang = lang;
+    document.title = t.pageTitle;
+    document.getElementById('lang-toggle').textContent = t.langBtn;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.dataset.i18n;
+      if (t[k]) el.textContent = t[k];
+    });
+    document.getElementById('hero-lead').innerHTML = t.heroLead;
+    document.getElementById('comm-lead').innerHTML = t.commLead;
+    document.getElementById('step-1').innerHTML = t.step1;
+    document.getElementById('step-2').innerHTML = t.step2;
+    document.getElementById('step-3').innerHTML = t.step3;
+    document.getElementById('submit-dialog-title').textContent = t.dialogTitle;
+    document.getElementById('submit-dialog-desc').innerHTML = t.dialogDesc;
+    ghInput.placeholder = t.tryPlaceholder;
+    document.getElementById('hub-search').placeholder = t.searchPlaceholder;
+    if (!activeUser) tryHint.textContent = t.tryHint;
+    else tryHint.textContent = t.tryConnected(activeUser);
+
+    // Update dynamic filter chip & select labels
+    document.querySelectorAll('[data-comm-theme]').forEach(btn => {
+      const id = btn.dataset.commTheme;
+      if (id === 'all') btn.textContent = t.filterAll;
+      else if (themeMetaMap[id]) btn.textContent = `${themeMetaMap[id].icon || '🎨'} ${locThemeTitle(themeMetaMap[id])}`;
+    });
+    Array.from(subThemeSelect.options).forEach(opt => {
+      const tm = themeMetaMap[opt.value];
+      if (tm) opt.textContent = `${tm.icon || '🎨'} ${locThemeTitle(tm)} (${tm.id})`;
+    });
+    if (lastStatsData) renderStats(lastStatsData, lastStatsIsLive);
+    renderGallery();
+    renderCommunity();
+  }
+
+  document.getElementById('lang-toggle').addEventListener('click', () => {
+    lang = lang === 'ko' ? 'en' : 'ko';
+    localStorage.setItem('pg_lang', lang);
+    const nextUrl = new URL(location.href);
+    nextUrl.searchParams.set('lang', lang);
+    history.replaceState(null, '', nextUrl);
+    applyLanguage();
+  });
+
+  applyLanguage();
 </script>
 </body>
 </html>
