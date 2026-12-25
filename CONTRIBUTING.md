@@ -19,24 +19,20 @@
 
 ## 갤러리 커뮤니티에 내 포트폴리오 등록하기
 
-이 프로젝트로 나만의 포트폴리오를 만들고 GitHub Pages 등에 배포했다면, `community.json`의 `entries` 배열에 아래 형식으로 항목을 추가해 PR을 보내주세요! 허브의 **🌍 갤러리 커뮤니티** 섹션에 함께 소개됩니다.
+이 프로젝트로 나만의 포트폴리오를 만들고 개인 GitHub Pages 등에 배포했다면, 개인 데이터(`data/portfolio.json`)가 아니라 **완성된 사이트 링크 1건만** `showcase.json`의 `entries` 배열에 추가해 PR을 보내주세요! 허브의 **🌍 갤러리 커뮤니티** 섹션에 함께 소개됩니다.
 
 ```json
 {
-  "id": "your-id-tree-3d",
-  "title": "나만의 배움과 작업의 나무",
   "author": "your-github-id",
-  "github": "https://github.com/your-github-id",
+  "title": "나만의 배움과 작업의 나무",
   "theme": "tree-3d",
   "url": "https://your-github-id.github.io/portfolio-gallery/",
-  "role": "Community Maker",
-  "description": "포트폴리오에 대한 간단한 한 줄 소개",
-  "tags": ["그루", "3D", "포트폴리오"],
-  "addedAt": "2026-12-25"
+  "summary": "포트폴리오에 대한 간단한 한 줄 소개",
+  "date": "2026-12-25"
 }
 ```
 
-허브 상단의 **+ 내 갤러리 등록** 버튼을 누르면 위 JSON을 자동으로 생성해 복사할 수 있습니다. PR 전 `node scripts/pg.mjs verify`로 형식을 검증해 주세요.
+허브 상단의 **+ 내 갤러리 등록** 버튼을 누르면 위 JSON을 자동으로 생성해 복사할 수 있습니다. PR 전 `node scripts/pg.mjs verify`로 형식을 검증해 주세요. (승인 기준은 [GOVERNANCE.md](./GOVERNANCE.md) 참고)
 
 ## 로컬 테스트 방법
 

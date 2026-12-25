@@ -7,9 +7,9 @@
 
 ## 1. Automated Security Gate (100% 자동 보안 검사)
 
-Every Pull Request that touches `community.json` is automatically verified by `.github/workflows/community-gate.yml` (`scripts/check-community-pr.mjs`):
+Every Pull Request that touches `showcase.json` is automatically verified by `.github/workflows/community-gate.yml` (`scripts/check-community-pr.mjs`):
 
-1. **Strict Scope Guard**: Community fast-track applies *only* to PRs modifying `community.json`. PRs touching code or themes always require maintainer review.
+1. **Strict Scope Guard**: Community fast-track applies *only* to PRs modifying `showcase.json`. PRs touching code or themes always require maintainer review.
 2. **Ownership & Anti-Impersonation**: Adding or editing an entry requires the PR author to match `entry.author` (unless sponsored by an existing member or maintainer).
 3. **Append-Only Integrity**: Contributors cannot silently alter or delete another member's entry.
 4. **URL & Anti-Phishing Check**:
@@ -38,4 +38,4 @@ To prevent spam without creating maintainer bottlenecks — and to protect parti
 
 - **Zero Elevated Fork Execution**: Workflows run under unprivileged `pull_request` with `contents: read` (never `pull_request_target` with PR checkout), protecting both the repository and contributors.
 - **No Silent Deletions**: Prefer `hidden: true` (reversible temporary hide) over hard deletion unless requested by the author.
-- **No Private Data Collected**: `community.json` stores only voluntarily submitted public GitHub usernames, public portfolio URLs, and short descriptions. Any participant can remove their entry at any time via a self-removal PR.
+- **No Private Data Collected**: `showcase.json` stores only voluntarily submitted public GitHub usernames, public portfolio URLs, and short descriptions. Any participant can remove their entry at any time via a self-removal PR.

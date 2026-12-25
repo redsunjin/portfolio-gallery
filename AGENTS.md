@@ -11,7 +11,7 @@ Any coding agent (Antigravity, Claude Code, Codex, Cursor, Windsurf, Copilot, et
 | :--- | :--- |
 | `index.html` | Main Hub (Theme Gallery + Live GitHub `?user=` preview + Community Showcase + JSON submission helper) |
 | `registry.json` | Machine-readable catalog of all themes (`status: "live" \| "planned" \| "idea"`) |
-| `community.json` | Machine-readable catalog of community portfolios built with Portfolio Gallery |
+| `showcase.json` | Machine-readable catalog of community portfolios built with Portfolio Gallery (`author`, `title`, `theme`, `url`, `summary`, `date`) |
 | `data/portfolio.json` | Default official demo dataset (neutral sample — never commit personal private data here) |
 | `data/portfolio.example.json` | Minimal starter dataset for students/beginners |
 | `schema/portfolio.schema.json` | JSON Schema shared by all themes |
@@ -68,4 +68,4 @@ node scripts/pg.mjs export tree-3d --out dist/index.html
 ```
 
 ### C. Register a Portfolio in the Community Showcase
-Append an entry to `community.json` (`entries` array) with `id`, `title`, `author`, `github`, `theme`, `url`, `role`, `description`, `tags`, `addedAt`, then run `node scripts/pg.mjs verify`.
+Never PR personal `data/portfolio.json` upstream. Append ONLY 1 link entry to `showcase.json` (`entries` array) with `author`, `title`, `theme`, `url`, `summary`, `date`, then run `node scripts/pg.mjs verify` and open a PR.

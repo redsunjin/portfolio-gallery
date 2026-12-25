@@ -42,7 +42,7 @@ jobs:
           MAINTAINERS: ${{ github.repository_owner }}
         run: |
           CHANGED=$(git diff --name-only "$BASE_REF"...HEAD)
-          if echo "$CHANGED" | grep -qx "community.json"; then
+          if echo "$CHANGED" | grep -qx "showcase.json"; then
             # Security: always execute the trusted validator from BASE_REF (never untrusted PR HEAD)
             git show "$BASE_REF:scripts/check-community-pr.mjs" > /tmp/trusted-community-gate.mjs 2>/dev/null || cp scripts/check-community-pr.mjs /tmp/trusted-community-gate.mjs
             # Collect latest review state per reviewer (revoked approvals are excluded)
@@ -64,5 +64,5 @@ jobs:
             ')
             PR_APPROVERS="$APPROVERS" node /tmp/trusted-community-gate.mjs
           else
-            echo "No community.json changes in this PR — skipped community quorum gate."
+            echo "No showcase.json changes in this PR — skipped community quorum gate."
           fi
