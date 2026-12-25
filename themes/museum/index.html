@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미술관 · 작품을 걸어 감상하는 3D 갤러리</title>
+<style>
+  :root {
+    --bg-ui: rgba(252, 251, 248, 0.88);
+    --bg-ui-solid: #fcfbf8;
+    --ink: #222220;
+    --muted: #66645e;
+    --edge: rgba(140, 134, 122, 0.3);
+    --accent: #3d3a35;
+    --gold: #b88428;
+    --shadow: 0 10px 30px rgba(24, 22, 18, 0.12);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.is-night {
+    --bg-ui: rgba(20, 19, 18, 0.84);
+    --bg-ui-solid: #141312;
+    --ink: #f4f1ea;
+    --muted: #aba498;
+    --edge: rgba(210, 196, 170, 0.22);
+    --accent: #d9b166;
+    --gold: #f0c46c;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #edeae3; color: var(--ink); }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10; max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--gold); }
+  .back-link { font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge); }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--gold); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--edge); background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(470px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--bg-ui); backdrop-filter: blur(10px); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body.is-night .btn.is-active { color: #191612; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px); overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 999px; box-shadow: var(--shadow); scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(140, 130, 115, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body.is-night .chip.is-active { color: #191612; }
+  .chip .cnt { opacity: .68; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column; background: var(--bg-ui); backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag { display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(140, 130, 115, 0.18); color: var(--ink); }
+  .inspector .meta-tag.is-gold { background: rgba(208, 156, 56, 0.24); color: var(--gold); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body.is-night .inspector .open-link { color: #191612; }
+  .inspector .sub-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .inspector .repo-list { margin: 12px 0 0; padding: 0; list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+    padding: 6px 9px; border-radius: 8px; border: 1px solid transparent; background: rgba(140, 130, 115, 0.1);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-gold { background: rgba(208, 156, 56, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none; background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word; transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .wing-label {
+    position: absolute; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink); border: 1px solid var(--edge);
+    font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.1);
+  }
+  .wing-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9; display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px; background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap" aria-label="작품을 걸어 감상하는 3D 미술관"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D MUSEUM</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">미술관</h1>
+  <p class="subtitle" id="subtitle">작품을 걸어 감상하는 3D 갤러리</p>
+  <p class="summary" id="summary">전시관을 준비하는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="전시관(조직) 또는 작품(저장소) 검색..." aria-label="미술관 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">전체 전시관</button>
+  <button class="btn is-active" id="btn-orbit" type="button">자동 감상</button>
+  <button class="btn" id="btn-sculptures" type="button">대표작만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">전시관 이름</button>
+  <button class="btn" id="btn-theme" type="button">야간 오프닝</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#3e6e7a"></i>공개 작품</span>
+  <span><i class="dot" style="background:#8f8b84"></i>비공개 캔버스(익명)</span>
+  <span><i class="dot" style="background:#d6a23e"></i>출시작 조각</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="전시관 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 3D 프로젝트 미술관`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) { try { return await fetchGithubLive(ghUser); } catch {} }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) return JSON.parse(embedded.textContent);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967295;
+}
+
+// Procedural generative modernist artwork Canvas texture
+function createArtworkTexture(title, seedKey, isPrivate, isArchived) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 320;
+  const g = c.getContext('2d');
+  const s1 = hashStr(seedKey + 'a'), s2 = hashStr(seedKey + 'b'), s3 = hashStr(seedKey + 'c');
+
+  if (isPrivate) {
+    g.fillStyle = '#ddd8ce';
+    g.fillRect(0, 0, 256, 320);
+    g.strokeStyle = 'rgba(110,104,96,0.28)';
+    g.lineWidth = 2;
+    g.strokeRect(24, 24, 208, 272);
+    g.fillStyle = 'rgba(110,104,96,0.22)';
+    g.beginPath(); g.arc(128, 160, 34, 0, Math.PI * 2); g.fill();
+  } else {
+    const hue = isArchived ? 34 : Math.floor(s1 * 360);
+    g.fillStyle = isArchived ? '#f0e4d0' : `hsl(${hue}, 26%, 92%)`;
+    g.fillRect(0, 0, 256, 320);
+
+    // Bauhaus / Minimalist geometric shapes
+    g.fillStyle = isArchived ? '#b38859' : `hsl(${hue}, 52%, 44%)`;
+    g.beginPath();
+    g.arc(60 + s2 * 136, 70 + s3 * 120, 42 + s1 * 48, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = isArchived ? '#7d5e3d' : `hsl(${(hue + 145) % 360}, 48%, 38%)`;
+    g.fillRect(30 + s3 * 100, 120 + s1 * 80, 95, 58);
+
+    g.strokeStyle = '#1e1d1a';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(28, 245); g.lineTo(228, 245);
+    g.stroke();
+
+    g.fillStyle = '#22211e';
+    g.font = 'bold 17px system-ui, -apple-system, sans-serif';
+    g.textAlign = 'center';
+    const label = title.length > 18 ? title.slice(0, 17) + '…' : title;
+    g.fillText(label, 128, 278, 210);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releasesMap = data.releases || {};
+const owners = data.owners || [];
+
+document.title = `${meta.title || '미술관'} · 작품을 걸어 감상하는 3D 갤러리`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D MUSEUM`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 미술관` : '미술관';
+document.getElementById('subtitle').textContent = meta.subtitle || '작품을 걸어 감상하는 3D 갤러리';
+
+const allRepos = owners.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalSculptures = Object.values(releasesMap).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '큐레이터'} · 전시관 ${owners.length}곳 · 액자 작품 ${allRepos.length}점(비공개 ${privCount}) · 대표 조각 ${totalSculptures}점`;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+const DAY_BG = new THREE.Color('#eae6de');
+const NIGHT_BG = new THREE.Color('#131210');
+scene.background = DAY_BG.clone();
+scene.fog = new THREE.FogExp2(DAY_BG, 0.012);
+
+const ringR = Math.max(8.5, 5.5 + owners.length * 1.65);
+const aspectBoost = Math.max(1, 1.32 / Math.max(0.55, window.innerWidth / window.innerHeight));
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 220);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, (ringR * 0.78 + 4) * aspectBoost, (ringR * 1.85 + 4) * aspectBoost);
+const DEFAULT_TARGET = new THREE.Vector3(0, 2.2, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 4.5;
+controls.maxDistance = ringR * 3.6 + 12;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.25;
+
+const hemiLight = new THREE.HemisphereLight('#fffdf8', '#8a8275', 1.35);
+scene.add(hemiLight);
+const skylight = new THREE.DirectionalLight('#fff8eb', 1.7);
+skylight.position.set(14, 28, 16);
+skylight.castShadow = true;
+skylight.shadow.mapSize.set(2048, 2048);
+const sd = ringR + 12;
+skylight.shadow.camera.left = -sd; skylight.shadow.camera.right = sd;
+skylight.shadow.camera.top = sd; skylight.shadow.camera.bottom = -sd;
+skylight.shadow.bias = -0.0005;
+scene.add(skylight);
+
+const spotLights = [];
+
+// Polished Terrazzo Museum Floor + Center Bench
+const floor = new THREE.Mesh(
+  new THREE.CylinderGeometry(ringR + 8, ringR + 8, 0.6, 64),
+  new THREE.MeshStandardMaterial({ color: '#ddd8ce', roughness: 0.34, metalness: 0.08 })
+);
+floor.position.y = -0.3;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Central wooden gallery bench
+const benchMat = new THREE.MeshStandardMaterial({ color: '#7d5638', roughness: 0.65 });
+const benchTop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 1.0), benchMat);
+benchTop.position.y = 0.56; benchTop.castShadow = true; benchTop.receiveShadow = true;
+scene.add(benchTop);
+[-1.2, 1.2].forEach(lx => {
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.86), benchMat);
+  leg.position.set(lx, 0.26, 0); leg.castShadow = true;
+  scene.add(leg);
+});
+
+// Build Gallery Partition Walls arranged in a serene Courtyard Ring
+const museumGroup = new THREE.Group();
+scene.add(museumGroup);
+
+const wallMat = new THREE.MeshStandardMaterial({ color: '#f8f6f0', roughness: 0.85 });
+const frameMat = new THREE.MeshStandardMaterial({ color: '#4d3a2b', roughness: 0.55 });
+const goldMat = new THREE.MeshStandardMaterial({ color: '#d4a342', roughness: 0.25, metalness: 0.82 });
+const plinthMat = new THREE.MeshStandardMaterial({ color: '#f0ede6', roughness: 0.5 });
+
+const wingRecords = [];
+const interactiveMeshes = [];
+const frameEntries = [];
+const sculptureEntries = [];
+
+owners.forEach((owner, idx) => {
+  const repos = owner.repos || [];
+  const count = repos.length;
+  const ang = (idx / Math.max(1, owners.length)) * Math.PI * 2;
+  const wx = Math.cos(ang) * ringR;
+  const wz = Math.sin(ang) * ringR;
+
+  const wGroup = new THREE.Group();
+  wGroup.position.set(wx, 0, wz);
+  wGroup.rotation.y = -ang - Math.PI / 2; // Face inward toward courtyard center
+  museumGroup.add(wGroup);
+
+  const wallW = Math.max(5.8, Math.min(11.5, 3.6 + Math.ceil(count / 2) * 1.25));
+  const wallH = 4.2;
+  const wallD = 0.36;
+
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(wallW, wallH, wallD), wallMat);
+  wall.position.y = wallH / 2;
+  wall.castShadow = true; wall.receiveShadow = true;
+  wall.userData = { type: 'wing', owner };
+  wGroup.add(wall);
+  interactiveMeshes.push(wall);
+
+  // Subtle warm gallery light above wall
+  const pt = new THREE.PointLight('#ffe2b0', 0.35, 11, 1.5);
+  pt.position.set(0, wallH + 0.6, 1.8);
+  wGroup.add(pt);
+  spotLights.push(pt);
+
+  // Hang Framed Artworks on front of wall (up to 2 neat salon rows)
+  const visibleRepos = repos.slice(0, 24);
+  const rows = visibleRepos.length > 6 ? 2 : 1;
+  const perRow = Math.ceil(visibleRepos.length / rows);
+  const cellW = Math.min(1.25, (wallW - 0.9) / Math.max(1, perRow));
+  const artW = cellW * 0.78;
+  const artH = Math.min(1.38, artW * 1.25);
+
+  visibleRepos.forEach((repo, rIdx) => {
+    const row = Math.floor(rIdx / perRow);
+    const col = rIdx % perRow;
+    const rowCount = row === rows - 1 ? visibleRepos.length - row * perRow : perRow;
+    const fx = (col - (rowCount - 1) / 2) * cellW;
+    const fy = rows === 1 ? 2.25 : (row === 0 ? 3.05 : 1.48);
+
+    const artTex = createArtworkTexture(repo.name, owner.name + repo.name + rIdx, repo.private, repo.archived);
+    const canvasMat = new THREE.MeshStandardMaterial({ map: artTex, roughness: 0.65 });
+    const fGroup = new THREE.Group();
+    const baseZ = wallD / 2 + 0.05;
+    fGroup.position.set(fx, fy, baseZ);
+
+    const outer = new THREE.Mesh(new THREE.BoxGeometry(artW + 0.1, artH + 0.1, 0.08), frameMat);
+    outer.castShadow = true;
+    fGroup.add(outer);
+
+    const painting = new THREE.Mesh(new THREE.PlaneGeometry(artW, artH), canvasMat);
+    painting.position.z = 0.045;
+    painting.userData = { type: 'art', owner, repo };
+    outer.userData = { type: 'art', owner, repo };
+    fGroup.add(painting);
+
+    wGroup.add(fGroup);
+    interactiveMeshes.push(painting, outer);
+    frameEntries.push({ group: fGroup, canvasMat, owner, repo, baseZ, targetZ: baseZ });
+  });
+
+  // Centerpiece Pedestal Sculptures for Releases in front of this wing
+  const ownerRels = releasesMap[owner.name.toLowerCase()] || [];
+  ownerRels.forEach((rel, sIdx) => {
+    const sx = (sIdx - (ownerRels.length - 1) / 2) * 1.65;
+    const pGroup = new THREE.Group();
+    pGroup.position.set(sx, 0, 2.25);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.25, 0.9), plinthMat);
+    plinth.position.y = 0.625; plinth.castShadow = true; plinth.receiveShadow = true;
+    pGroup.add(plinth);
+
+    const sculpt = new THREE.Mesh(new THREE.TorusKnotGeometry(0.28, 0.09, 64, 12), goldMat);
+    sculpt.position.y = 1.72; sculpt.castShadow = true;
+    sculpt.userData = { type: 'sculpture', owner, release: rel };
+    pGroup.add(sculpt);
+
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.86, 0.95, 0.86),
+      new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.1 })
+    );
+    glass.position.y = 1.72;
+    pGroup.add(glass);
+
+    wGroup.add(pGroup);
+    interactiveMeshes.push(sculpt);
+    sculptureEntries.push({ mesh: sculpt, owner, release: rel, phase: hashStr(rel.name) * 6.28 });
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'wing-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${count}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  const worldCenter = new THREE.Vector3(wx, 2.2, wz);
+  const inward = new THREE.Vector3(-Math.cos(ang), 0, -Math.sin(ang));
+  wingRecords.push({
+    owner,
+    center: worldCenter,
+    camPos: worldCenter.clone().add(inward.multiplyScalar(7.6)).add(new THREE.Vector3(0, 0.8, 0)),
+    labelPos: new THREE.Vector3(wx, wallH + 0.65, wz),
+    labelEl,
+    releases: ownerRels
+  });
+});
+
+// UI & Camera Flight
+let activeOwner = null, sculpturesOnly = false, showLabels = true, isNight = false, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active'; allChip.type = 'button';
+allChip.innerHTML = `전체 전시관<span class="cnt">${wingRecords.length}</span>`;
+allChip.addEventListener('click', resetView);
+branchBar.appendChild(allChip);
+
+wingRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip'; chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectWing(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  frameEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    e.group.visible = !sculpturesOnly;
+    const hit = Boolean(q && textMatch);
+    e.targetZ = hit ? e.baseZ + 0.25 : e.baseZ;
+    e.canvasMat.opacity = (!ownerMatch || (q && !textMatch)) ? 0.25 : 1;
+    e.canvasMat.transparent = e.canvasMat.opacity < 1;
+  });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectWing(ownerName) {
+  const rec = wingRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName; setActiveChip(ownerName); applyHighlights();
+  flyTo(rec.camPos, rec.center);
+  controls.autoRotate = false;
+  document.getElementById('btn-orbit').classList.remove('is-active');
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `🏛️ ${rec.owner.name}`;
+  let html = `
+    <div>
+      <span class="meta-tag">작품 ${repos.length}점</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-gold">조각 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>🏆 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '비공개 캔버스 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-a-idx="${i}" type="button"><span>🖼️ ${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => btn.addEventListener('click', () => openSculpture(rec.owner, rec.releases[Number(btn.dataset.rIdx)])));
+  inspBody.querySelectorAll('[data-a-idx]').forEach(btn => btn.addEventListener('click', () => openArt(rec.owner, repos[Number(btn.dataset.aIdx)])));
+}
+
+function openArt(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '🖼️ 비공개 캔버스 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 저장소</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 익명 캔버스로 전시되며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-wing" type="button">← ${escapeHtml(owner.name)} 전시관 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = `🖼️ ${repo.name}`;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-wing" type="button">← ${escapeHtml(owner.name)} 전시관 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-wing')?.addEventListener('click', () => selectWing(owner.name));
+}
+
+function openSculpture(owner, rel) {
+  inspTitle.textContent = `🏆 ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-gold">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">전시관 중앙 진열대에 스포트라이트를 받으며 전시된 외부 출시 대표작입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-wing" type="button">← ${escapeHtml(owner.name)} 전시관 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-wing')?.addEventListener('click', () => selectWing(owner.name));
+}
+
+function resetView() {
+  activeOwner = null; setActiveChip(null); applyHighlights();
+  inspector.hidden = true; flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let hoveredFrame = null, downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  hoveredFrame = null;
+  if (hits.length > 0) {
+    const obj = hits[0].object;
+    const d = obj.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'sculpture') tooltip.innerHTML = `🏆 ${escapeHtml(d.release.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.release.kind || '출시작')}</small>`;
+    else if (d.type === 'art') {
+      hoveredFrame = obj.parent;
+      tooltip.innerHTML = `🖼️ ${escapeHtml(d.repo.private ? '비공개 캔버스 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개' : d.repo.archived ? '아카이브' : '공개 작품'}</small>`;
+    } else tooltip.innerHTML = `🏛️ ${escapeHtml(d.owner.name)}<small>작품 ${d.owner.repos.length}점</small>`;
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'sculpture') openSculpture(d.owner, d.release);
+  else if (d.type === 'art') openArt(d.owner, d.repo);
+  else if (d.type === 'wing') selectWing(d.owner.name);
+});
+
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-orbit').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.currentTarget.classList.toggle('is-active', controls.autoRotate); });
+document.getElementById('btn-sculptures').addEventListener('click', e => { sculpturesOnly = !sculpturesOnly; e.currentTarget.classList.toggle('is-active', sculpturesOnly); applyHighlights(); });
+document.getElementById('btn-labels').addEventListener('click', e => { showLabels = !showLabels; e.currentTarget.classList.toggle('is-active', showLabels); document.getElementById('labels-layer').style.display = showLabels ? '' : 'none'; });
+document.getElementById('btn-theme').addEventListener('click', e => {
+  isNight = !isNight;
+  document.body.classList.toggle('is-night', isNight);
+  e.currentTarget.textContent = isNight ? '자연광 미술관' : '야간 오프닝';
+  const bg = isNight ? NIGHT_BG : DAY_BG;
+  scene.background = bg.clone();
+  scene.fog = new THREE.FogExp2(bg, isNight ? 0.018 : 0.012);
+  hemiLight.intensity = isNight ? 0.38 : 1.35;
+  skylight.intensity = isNight ? 0.35 : 1.7;
+  spotLights.forEach(l => { l.intensity = isNight ? 3.2 : 0.35; });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.045);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  frameEntries.forEach(e => {
+    const goal = (hoveredFrame === e.group) ? e.baseZ + 0.24 : e.targetZ;
+    e.group.position.z += (goal - e.group.position.z) * 0.16;
+  });
+  sculptureEntries.forEach(s => { s.mesh.rotation.y = t * 0.7 + s.phase; });
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    wingRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${((projVec.x * 0.5 + 0.5) * window.innerWidth).toFixed(1)}px`;
+      rec.labelEl.style.top = `${((-projVec.y * 0.5 + 0.5) * window.innerHeight).toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>

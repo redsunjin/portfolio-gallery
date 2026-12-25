@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미니어처 기차역 · 선로 위를 달리는 3D 프로젝트 열차</title>
+<style>
+  :root {
+    --bg-ui: rgba(252, 249, 240, 0.88);
+    --bg-ui-solid: #fcf9f0;
+    --ink: #242f26;
+    --muted: #56675a;
+    --edge: rgba(124, 144, 126, 0.34);
+    --accent: #a63d2d;
+    --gold: #d48c24;
+    --shadow: 0 10px 30px rgba(24, 38, 28, 0.14);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body[data-mood="sunset"] {
+    --bg-ui: rgba(255, 246, 236, 0.88);
+    --bg-ui-solid: #fff6ec;
+    --accent: #c4542d;
+  }
+  body[data-mood="night"] {
+    --bg-ui: rgba(16, 22, 28, 0.84);
+    --bg-ui-solid: #10161c;
+    --ink: #edf3f8;
+    --muted: #98adbf;
+    --edge: rgba(145, 182, 212, 0.25);
+    --accent: #f0a44d;
+    --gold: #ffcb6b;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #dce8db; color: var(--ink); }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10; max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+  .back-link { font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge); }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--edge); background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(470px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--bg-ui); backdrop-filter: blur(10px); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body[data-mood="night"] .btn.is-active { color: #15120e; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px); overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 999px; box-shadow: var(--shadow); scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(150, 120, 110, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body[data-mood="night"] .chip.is-active { color: #15120e; }
+  .chip .cnt { opacity: .68; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column; background: var(--bg-ui); backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag { display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(150, 120, 110, 0.18); color: var(--ink); }
+  .inspector .meta-tag.is-gold { background: rgba(235, 162, 48, 0.24); color: var(--gold); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body[data-mood="night"] .inspector .open-link { color: #15120e; }
+  .inspector .sub-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .inspector .repo-list { margin: 12px 0 0; padding: 0; list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+    padding: 6px 9px; border-radius: 8px; border: 1px solid transparent; background: rgba(150, 120, 110, 0.1);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-gold { background: rgba(235, 162, 48, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none; background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word; transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .station-label {
+    position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink); border: 1px solid var(--edge);
+    font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.12);
+  }
+  .station-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9; display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px; background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body data-mood="day">
+<div id="canvas-wrap" aria-label="미니어처 기차역 3D 디오라마"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D RAILWAY</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">미니어처 기차역</h1>
+  <p class="subtitle" id="subtitle">선로 위를 달리는 3D 프로젝트 열차</p>
+  <p class="summary" id="summary">철도를 부설하는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="기차역(조직) 또는 객차(저장소) 검색..." aria-label="기차역 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">노선 전체</button>
+  <button class="btn is-active" id="btn-run" type="button">열차 운행</button>
+  <button class="btn" id="btn-locos" type="button">기관차만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">역 이름표</button>
+  <button class="btn" id="btn-mood" type="button">햇살 디오라마</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#3a7360"></i>공개 객차</span>
+  <span><i class="dot" style="background:#464c52"></i>비공개 화물(익명)</span>
+  <span><i class="dot" style="background:#d99a2b"></i>출시작 기관차</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="기차역 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 3D 미니어처 철도 노선`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) { try { return await fetchGithubLive(ghUser); } catch {} }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) return JSON.parse(embedded.textContent);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releasesMap = data.releases || {};
+const owners = data.owners || [];
+
+document.title = `${meta.title || '미니어처 기차역'} · 선로 위를 달리는 3D 프로젝트 열차`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D RAILWAY`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 기차역` : '미니어처 기차역';
+document.getElementById('subtitle').textContent = meta.subtitle || '선로 위를 달리는 3D 프로젝트 열차';
+
+const allRepos = owners.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalLocos = Object.values(releasesMap).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '역장'} · 기차역 ${owners.length}곳 · 객차(저장소) ${allRepos.length}량(비공개 ${privCount}) · 기관차 ${totalLocos}대`;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+
+const MOODS = [
+  { id: 'day', label: '햇살 디오라마', bg: '#dce8db', fog: 0.01, hemiSky: '#f7faee', hemiGnd: '#597458', hemiInt: 1.3, sunCol: '#fff6e0', sunInt: 1.9, winEm: 0.2 },
+  { id: 'sunset', label: '황혼 급행', bg: '#e5bea0', fog: 0.012, hemiSky: '#ffd9b8', hemiGnd: '#5e4648', hemiInt: 1.05, sunCol: '#ff9654', sunInt: 2.0, winEm: 0.7 },
+  { id: 'night', label: '야간 침대열차', bg: '#0d1520', fog: 0.014, hemiSky: '#304866', hemiGnd: '#101822', hemiInt: 0.65, sunCol: '#95bee6', sunInt: 0.75, winEm: 1.35 }
+];
+let moodIdx = 0;
+
+scene.background = new THREE.Color(MOODS[0].bg);
+scene.fog = new THREE.FogExp2(MOODS[0].bg, MOODS[0].fog);
+
+const trackRx = Math.max(12, 8.5 + owners.length * 1.4);
+const trackRz = trackRx * 0.76;
+const aspectBoost = Math.max(1, 1.32 / Math.max(0.55, window.innerWidth / window.innerHeight));
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 240);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, trackRx * 0.82 * aspectBoost, trackRx * 1.68 * aspectBoost);
+const DEFAULT_TARGET = new THREE.Vector3(0, 1.2, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 5;
+controls.maxDistance = trackRx * 3.8;
+controls.maxPolarAngle = Math.PI * 0.48;
+
+const hemiLight = new THREE.HemisphereLight('#f7faee', '#597458', 1.3);
+scene.add(hemiLight);
+const sunLight = new THREE.DirectionalLight('#fff6e0', 1.9);
+sunLight.position.set(18, 28, 16);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+const sd = trackRx + 10;
+sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// Wooden Diorama Tabletop + Alpine Meadow
+const board = new THREE.Mesh(
+  new THREE.CylinderGeometry(trackRx + 5.2, trackRx + 5.6, 1.8, 64),
+  new THREE.MeshStandardMaterial({ color: '#7a5436', roughness: 0.85 })
+);
+board.position.y = -0.95;
+board.receiveShadow = true;
+scene.add(board);
+
+const grassTop = new THREE.Mesh(
+  new THREE.CylinderGeometry(trackRx + 5.0, trackRx + 5.0, 0.16, 64),
+  new THREE.MeshStandardMaterial({ color: '#83a870', roughness: 0.94 })
+);
+grassTop.position.y = -0.02;
+grassTop.receiveShadow = true;
+scene.add(grassTop);
+
+// Miniature Pine Trees inside the oval
+const pineMat = new THREE.MeshStandardMaterial({ color: '#477a4e', roughness: 0.88 });
+const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4c34', roughness: 0.9 });
+for (let i = 0; i < 24; i++) {
+  const a = (i / 24) * Math.PI * 2 + 0.2;
+  const r = 1.6 + (i % 4) * (trackRz * 0.18);
+  const px = Math.cos(a) * r, pz = Math.sin(a) * r * 0.85;
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.6, 6), trunkMat);
+  tr.position.set(px, 0.3, pz); tr.castShadow = true; scene.add(tr);
+  const cn = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 7), pineMat);
+  cn.position.set(px, 1.25, pz); cn.castShadow = true; scene.add(cn);
+}
+
+// Oval 3D Steel Railway Track + Wooden Sleepers
+const trackPts = [];
+const TRACK_SEG = 96;
+for (let i = 0; i < TRACK_SEG; i++) {
+  const a = (i / TRACK_SEG) * Math.PI * 2;
+  trackPts.push(new THREE.Vector3(Math.cos(a) * trackRx, 0.12, Math.sin(a) * trackRz));
+}
+const trackCurve = new THREE.CatmullRomCurve3(trackPts, true);
+const railMat = new THREE.MeshStandardMaterial({ color: '#8f9aa6', metalness: 0.72, roughness: 0.32 });
+const tieMat = new THREE.MeshStandardMaterial({ color: '#5c402a', roughness: 0.9 });
+
+[-0.28, 0.28].forEach(offset => {
+  const rPts = trackPts.map((p, i) => {
+    const t = i / TRACK_SEG;
+    const tan = trackCurve.getTangentAt(t);
+    const norm = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+    return p.clone().addScaledVector(norm, offset);
+  });
+  const rCurve = new THREE.CatmullRomCurve3(rPts, true);
+  const rMesh = new THREE.Mesh(new THREE.TubeGeometry(rCurve, 120, 0.045, 6, true), railMat);
+  rMesh.castShadow = true;
+  scene.add(rMesh);
+});
+
+const tieGeo = new THREE.BoxGeometry(0.86, 0.05, 0.16);
+for (let i = 0; i < 110; i++) {
+  const t = i / 110;
+  const p = trackCurve.getPointAt(t);
+  const tan = trackCurve.getTangentAt(t);
+  const tie = new THREE.Mesh(tieGeo, tieMat);
+  tie.position.set(p.x, 0.08, p.z);
+  tie.rotation.y = Math.atan2(tan.x, tan.z);
+  tie.receiveShadow = true;
+  scene.add(tie);
+}
+
+// Stations (one per owner) + Moving Train Cars (repos) & Golden Locomotives (releases)
+const stationRecords = [];
+const interactiveMeshes = [];
+const carEntries = [];
+const locoEntries = [];
+const winMats = [];
+
+const platMat = new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.85 });
+const roofMat = new THREE.MeshStandardMaterial({ color: '#a63d2d', roughness: 0.65 });
+const carColors = ['#2f6b5e', '#365878', '#7d4454', '#506e46', '#694e73', '#2e6e7a'];
+const goldMat = new THREE.MeshStandardMaterial({ color: '#e0a234', metalness: 0.65, roughness: 0.28 });
+
+// Place stations around the outside of the oval track
+owners.forEach((owner, idx) => {
+  const t = idx / Math.max(1, owners.length);
+  const pt = trackCurve.getPointAt(t);
+  const tan = trackCurve.getTangentAt(t);
+  const out = new THREE.Vector3(tan.z, 0, -tan.x).normalize();
+  const sPos = pt.clone().addScaledVector(out, 2.1);
+
+  const sGroup = new THREE.Group();
+  sGroup.position.set(sPos.x, 0.06, sPos.z);
+  sGroup.rotation.y = Math.atan2(tan.x, tan.z);
+  scene.add(sGroup);
+
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 3.6), platMat);
+  platform.position.y = 0.15; platform.castShadow = true; platform.receiveShadow = true;
+  platform.userData = { type: 'station', owner };
+  sGroup.add(platform);
+
+  const house = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 2.2), new THREE.MeshStandardMaterial({ color: '#f2ead8', roughness: 0.8 }));
+  house.position.set(0.18, 0.88, 0); house.castShadow = true;
+  house.userData = { type: 'station', owner };
+  sGroup.add(house);
+
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.8, 4), roofMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.scale.set(0.85, 1, 1.45);
+  roof.position.set(0.18, 1.85, 0); roof.castShadow = true;
+  sGroup.add(roof);
+
+  interactiveMeshes.push(platform, house);
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'station-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${owner.repos.length}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  const ownerRels = releasesMap[owner.name.toLowerCase()] || [];
+  stationRecords.push({
+    owner,
+    center: sPos.clone().add(new THREE.Vector3(0, 1.1, 0)),
+    camPos: sPos.clone().addScaledVector(out, 7.5).add(new THREE.Vector3(0, 4.6, 0)),
+    labelPos: sPos.clone().add(new THREE.Vector3(0, 3.0, 0)),
+    labelEl,
+    releases: ownerRels
+  });
+});
+
+// Assemble continuous train consists gliding around the loop!
+const consistItems = [];
+owners.forEach((owner, oIdx) => {
+  const rels = releasesMap[owner.name.toLowerCase()] || [];
+  rels.forEach(rel => consistItems.push({ kind: 'loco', owner, release: rel, oIdx }));
+  (owner.repos || []).slice(0, 28).forEach(repo => consistItems.push({ kind: 'car', owner, repo, oIdx }));
+});
+
+const wheelGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.68, 10);
+wheelGeo.rotateZ(Math.PI / 2);
+const wheelMat = new THREE.MeshStandardMaterial({ color: '#2a2e33', metalness: 0.5, roughness: 0.4 });
+
+consistItems.forEach((item, idx) => {
+  const baseT = idx / Math.max(1, consistItems.length);
+  const g = new THREE.Group();
+  scene.add(g);
+
+  if (item.kind === 'loco') {
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.15, 14), goldMat);
+    boiler.rotation.x = Math.PI / 2;
+    boiler.position.set(0, 0.48, 0.14); boiler.castShadow = true;
+    boiler.userData = { type: 'loco', owner: item.owner, release: item.release };
+    g.add(boiler);
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.56), roofMat);
+    cab.position.set(0, 0.6, -0.45); cab.castShadow = true;
+    cab.userData = { type: 'loco', owner: item.owner, release: item.release };
+    g.add(cab);
+
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.38, 10), wheelMat);
+    stack.position.set(0, 0.85, 0.45);
+    g.add(stack);
+
+    const lamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 10, 8),
+      new THREE.MeshStandardMaterial({ color: '#fff2b0', emissive: '#ffba42', emissiveIntensity: 1.5 })
+    );
+    lamp.position.set(0, 0.52, 0.74);
+    g.add(lamp);
+
+    [-0.36, 0.32].forEach(wz => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(0, 0.18, wz); g.add(w);
+    });
+
+    interactiveMeshes.push(boiler, cab);
+    locoEntries.push({ group: g, baseT, owner: item.owner, release: item.release });
+  } else {
+    const isPriv = Boolean(item.repo.private);
+    const col = isPriv ? new THREE.Color('#474d54') : item.repo.archived ? new THREE.Color('#9c7a54') : new THREE.Color(carColors[item.oIdx % carColors.length]);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 1.05), bodyMat);
+    body.position.y = 0.48; body.castShadow = true;
+    body.userData = { type: 'car', owner: item.owner, repo: item.repo };
+    g.add(body);
+
+    const topRoof = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 1.1), wheelMat);
+    topRoof.position.y = 0.8;
+    g.add(topRoof);
+
+    if (!isPriv) {
+      const wm = new THREE.MeshStandardMaterial({ color: '#ffe59c', emissive: '#ffbe4d', emissiveIntensity: 0.2 });
+      winMats.push(wm);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.18, 0.76), wm);
+      win.position.y = 0.54;
+      g.add(win);
+    }
+
+    [-0.32, 0.32].forEach(wz => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(0, 0.18, wz); g.add(w);
+    });
+
+    interactiveMeshes.push(body);
+    carEntries.push({ group: g, body, baseCol: col, baseT, owner: item.owner, repo: item.repo });
+  }
+});
+
+// UI & Camera Flight
+let activeOwner = null, locosOnly = false, showLabels = true, running = true, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active'; allChip.type = 'button';
+allChip.innerHTML = `노선 전체<span class="cnt">${stationRecords.length}</span>`;
+allChip.addEventListener('click', resetView);
+branchBar.appendChild(allChip);
+
+stationRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip'; chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectStation(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+const MATCH_COL = new THREE.Color('#ff6f42');
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  carEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    e.group.visible = !locosOnly;
+    if (q && textMatch) { e.body.material.color.copy(MATCH_COL); e.body.material.opacity = 1; e.body.material.transparent = false; }
+    else if (!ownerMatch || (q && !textMatch)) { e.body.material.color.copy(e.baseCol); e.body.material.transparent = true; e.body.material.opacity = 0.25; }
+    else { e.body.material.color.copy(e.baseCol); e.body.material.transparent = false; e.body.material.opacity = 1; }
+  });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectStation(ownerName) {
+  const rec = stationRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName; setActiveChip(ownerName); applyHighlights();
+  flyTo(rec.camPos, rec.center);
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `🚉 ${rec.owner.name} 역`;
+  let html = `
+    <div>
+      <span class="meta-tag">객차 ${repos.length}량</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-gold">기관차 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>🚂 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '비공개 화물차 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-c-idx="${i}" type="button"><span>🚃 ${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => btn.addEventListener('click', () => openLoco(rec.owner, rec.releases[Number(btn.dataset.rIdx)])));
+  inspBody.querySelectorAll('[data-c-idx]').forEach(btn => btn.addEventListener('click', () => openCar(rec.owner, repos[Number(btn.dataset.cIdx)])));
+}
+
+function openCar(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '🚃 비공개 화물차 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 저장소</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 밀봉 화물차로 운행되며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-st" type="button">← ${escapeHtml(owner.name)} 역 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = `🚃 ${repo.name}`;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-st" type="button">← ${escapeHtml(owner.name)} 역 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-st')?.addEventListener('click', () => selectStation(owner.name));
+}
+
+function openLoco(owner, rel) {
+  inspTitle.textContent = `🚂 ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-gold">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">선로 맨 앞에서 열차를 이끄는 황금 급행 기관차(출시작)입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-st" type="button">← ${escapeHtml(owner.name)} 역 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-st')?.addEventListener('click', () => selectStation(owner.name));
+}
+
+function resetView() {
+  activeOwner = null; setActiveChip(null); applyHighlights();
+  inspector.hidden = true; flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length > 0) {
+    const d = hits[0].object.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'loco') tooltip.innerHTML = `🚂 ${escapeHtml(d.release.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.release.kind || '출시작')}</small>`;
+    else if (d.type === 'car') tooltip.innerHTML = `🚃 ${escapeHtml(d.repo.private ? '비공개 화물차 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개' : d.repo.archived ? '아카이브' : '공개 저장소'}</small>`;
+    else tooltip.innerHTML = `🚉 ${escapeHtml(d.owner.name)} 역<small>저장소 ${d.owner.repos.length}개</small>`;
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'loco') openLoco(d.owner, d.release);
+  else if (d.type === 'car') openCar(d.owner, d.repo);
+  else if (d.type === 'station') selectStation(d.owner.name);
+});
+
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-run').addEventListener('click', e => { running = !running; e.currentTarget.classList.toggle('is-active', running); });
+document.getElementById('btn-locos').addEventListener('click', e => { locosOnly = !locosOnly; e.currentTarget.classList.toggle('is-active', locosOnly); applyHighlights(); });
+document.getElementById('btn-labels').addEventListener('click', e => { showLabels = !showLabels; e.currentTarget.classList.toggle('is-active', showLabels); document.getElementById('labels-layer').style.display = showLabels ? '' : 'none'; });
+document.getElementById('btn-mood').addEventListener('click', e => {
+  moodIdx = (moodIdx + 1) % MOODS.length;
+  const m = MOODS[moodIdx];
+  document.body.dataset.mood = m.id;
+  e.currentTarget.textContent = m.label;
+  scene.background = new THREE.Color(m.bg);
+  scene.fog = new THREE.FogExp2(m.bg, m.fog);
+  hemiLight.color.set(m.hemiSky); hemiLight.groundColor.set(m.hemiGnd); hemiLight.intensity = m.hemiInt;
+  sunLight.color.set(m.sunCol); sunLight.intensity = m.sunInt;
+  winMats.forEach(wm => { wm.emissiveIntensity = m.winEm; });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let trainOffset = 0;
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function placeOnTrack(group, u) {
+  const t = ((u % 1) + 1) % 1;
+  const p = trackCurve.getPointAt(t);
+  const tan = trackCurve.getTangentAt(t);
+  group.position.set(p.x, p.y, p.z);
+  group.rotation.y = Math.atan2(tan.x, tan.z);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  if (running) trainOffset = (trainOffset + dt * 0.022) % 1;
+
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.045);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+
+  carEntries.forEach(c => placeOnTrack(c.group, c.baseT + trainOffset));
+  locoEntries.forEach(l => placeOnTrack(l.group, l.baseT + trainOffset));
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    stationRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${((projVec.x * 0.5 + 0.5) * window.innerWidth).toFixed(1)}px`;
+      rec.labelEl.style.top = `${((-projVec.y * 0.5 + 0.5) * window.innerHeight).toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>

@@ -50,6 +50,78 @@
       "author": "portfolio-gallery",
       "entry": "./themes/bookshelf/index.html",
       "description": "따뜻한 원목 3D 책장 칸에 저장소를 책으로, 출시작을 앞면 표지 에디션으로 전시해 마우스로 꺼내 펼쳐보는 인터랙티브 서재 테마입니다."
+    },
+    {
+      "id": "skyline",
+      "title": "스카이라인",
+      "subtitle": "작업이 쌓여 높아지는 3D 도시",
+      "icon": "🏙️",
+      "status": "live",
+      "category": "3D City",
+      "tags": ["three.js", "3d", "city", "cyberpunk", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/skyline/index.html",
+      "description": "조직이 고층 빌딩으로 솟아오르고 저장소는 불 켜진 창문, 출시작은 옥상 전망대 비콘으로 빛나는 3D 도시 테마입니다."
+    },
+    {
+      "id": "voyage",
+      "title": "항해 일지",
+      "subtitle": "섬과 배, 등대가 어우러지는 3D 항해",
+      "icon": "⛵",
+      "status": "live",
+      "category": "3D Ocean",
+      "tags": ["three.js", "3d", "ocean", "ship", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/voyage/index.html",
+      "description": "파도가 일렁이는 바다 위 조직별 섬을 중심으로 저장소 범선이 항해하고, 출시작이 회전 빛줄기 등대로 서 있는 3D 항해 테마입니다."
+    },
+    {
+      "id": "museum",
+      "title": "미술관",
+      "subtitle": "작품을 걸어 감상하는 3D 갤러리",
+      "icon": "🏛️",
+      "status": "live",
+      "category": "3D Gallery",
+      "tags": ["three.js", "3d", "museum", "art", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/museum/index.html",
+      "description": "화이트큐브 3D 전시관 벽면에 저장소를 절차적 모던아트 액자로 걸고, 출시작을 유리 진열대 중앙 조각으로 전시하는 미술관 테마입니다."
+    },
+    {
+      "id": "railway",
+      "title": "미니어처 기차역",
+      "subtitle": "선로 위를 달리는 3D 프로젝트 열차",
+      "icon": "🚂",
+      "status": "live",
+      "category": "3D Diorama",
+      "tags": ["three.js", "3d", "train", "diorama", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/railway/index.html",
+      "description": "원형 철도 디오라마 위 조직별 기차역 사이를 저장소 객차와 출시작 황금 기관차가 이어 달리는 3D 미니어처 기차역 테마입니다."
+    },
+    {
+      "id": "terrarium",
+      "title": "테라리움",
+      "subtitle": "유리구 안에서 자라나는 3D 생태계",
+      "icon": "🏝️",
+      "status": "live",
+      "category": "3D Botanical",
+      "tags": ["three.js", "3d", "terrarium", "botanical", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/terrarium/index.html",
+      "description": "황동 프레임 유리구 안 이끼 언덕에 저장소가 다육이와 수정으로 자라고, 출시작이 빛나는 꽃으로 피어나는 3D 테라리움 테마입니다."
+    },
+    {
+      "id": "vinyl-shop",
+      "title": "레코드 샵",
+      "subtitle": "LP 재킷과 턴테이블로 탐색하는 3D 아카이브",
+      "icon": "🎛️",
+      "status": "live",
+      "category": "3D Music",
+      "tags": ["three.js", "3d", "vinyl", "music", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/vinyl-shop/index.html",
+      "description": "회전하는 3D 턴테이블과 원목 레코드 박스 속 LP 재킷을 마우스로 꺼내 보고, 출시작을 골드 명반으로 감상하는 레코드 샵 테마입니다."
     }
   ]
 }

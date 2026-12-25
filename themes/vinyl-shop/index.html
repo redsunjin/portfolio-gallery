@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레코드 샵 · 턴테이블과 LP로 듣는 3D 프로젝트 아카이브</title>
+<style>
+  :root {
+    --bg-ui: rgba(252, 247, 238, 0.88);
+    --bg-ui-solid: #fcf7ee;
+    --ink: #2b1f1c;
+    --muted: #6e5952;
+    --edge: rgba(152, 112, 96, 0.34);
+    --accent: #b84232;
+    --gold: #d48e24;
+    --shadow: 0 10px 30px rgba(42, 24, 18, 0.14);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.is-night {
+    --bg-ui: rgba(22, 14, 24, 0.84);
+    --bg-ui-solid: #160e18;
+    --ink: #f8edf2;
+    --muted: #b89eb0;
+    --edge: rgba(224, 132, 182, 0.28);
+    --accent: #ff7a68;
+    --gold: #ffc45e;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #efe4d4; color: var(--ink); }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10; max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+  .back-link { font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge); }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--edge); background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(470px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--bg-ui); backdrop-filter: blur(10px); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body.is-night .btn.is-active { color: #1a0d16; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px); overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 999px; box-shadow: var(--shadow); scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(184, 66, 50, 0.14); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body.is-night .chip.is-active { color: #1a0d16; }
+  .chip .cnt { opacity: .68; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column; background: var(--bg-ui); backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag { display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(184, 66, 50, 0.16); color: var(--ink); }
+  .inspector .meta-tag.is-gold { background: rgba(235, 162, 48, 0.24); color: var(--gold); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body.is-night .inspector .open-link { color: #1a0d16; }
+  .inspector .sub-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .inspector .repo-list { margin: 12px 0 0; padding: 0; list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+    padding: 6px 9px; border-radius: 8px; border: 1px solid transparent; background: rgba(184, 66, 50, 0.08);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-gold { background: rgba(235, 162, 48, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none; background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word; transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .crate-label {
+    position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink); border: 1px solid var(--edge);
+    font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.12);
+  }
+  .crate-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9; display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px; background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="is-night">
+<div id="canvas-wrap" aria-label="3D 레코드 샵과 턴테이블"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D VINYL SHOP</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">레코드 샵</h1>
+  <p class="subtitle" id="subtitle">LP 재킷과 턴테이블로 탐색하는 3D 아카이브</p>
+  <p class="summary" id="summary">레코드 박스를 정리하는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="장르 박스(조직) 또는 앨범(저장소) 검색..." aria-label="레코드 샵 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">매장 전체</button>
+  <button class="btn is-active" id="btn-spin" type="button">턴테이블 회전</button>
+  <button class="btn" id="btn-golds" type="button">명반만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">장르 이름표</button>
+  <button class="btn" id="btn-theme" type="button">주간 레코드 샵</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#e06a52"></i>공개 LP</span>
+  <span><i class="dot" style="background:#8a7d72"></i>화이트라벨(익명)</span>
+  <span><i class="dot" style="background:#f2bd52"></i>출시작 골드반</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="장르 박스 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 3D LP 레코드 샵`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) { try { return await fetchGithubLive(ghUser); } catch {} }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) return JSON.parse(embedded.textContent);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967295;
+}
+
+function createAlbumCover(title, seedKey, isPrivate, isArchived) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const s = hashStr(seedKey);
+
+  if (isPrivate) {
+    g.fillStyle = '#c8baa6';
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#f2ece2';
+    g.beginPath(); g.arc(128, 128, 46, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8a7d72';
+    g.beginPath(); g.arc(128, 128, 8, 0, Math.PI * 2); g.fill();
+  } else {
+    const hue = isArchived ? 36 : Math.floor(s * 360);
+    g.fillStyle = `hsl(${hue}, 48%, 36%)`;
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = `hsl(${(hue + 40) % 360}, 65%, 64%)`;
+    g.beginPath(); g.arc(128, 118, 68, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1d1917';
+    g.fillRect(0, 184, 256, 72);
+    g.fillStyle = '#fbf4e6';
+    g.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    g.textAlign = 'center';
+    const clipped = title.length > 18 ? title.slice(0, 17) + '…' : title;
+    g.fillText(clipped, 128, 224, 224);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releasesMap = data.releases || {};
+const owners = data.owners || [];
+
+document.title = `${meta.title || '레코드 샵'} · LP 재킷과 턴테이블로 탐색하는 3D 아카이브`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D VINYL SHOP`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 레코드 샵` : '레코드 샵';
+document.getElementById('subtitle').textContent = meta.subtitle || 'LP 재킷과 턴테이블로 탐색하는 3D 아카이브';
+
+const allRepos = owners.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalGolds = Object.values(releasesMap).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '셀렉터'} · 레코드 박스 ${owners.length}개 · LP(저장소) ${allRepos.length}장(비공개 ${privCount}) · 골드 명반 ${totalGolds}장`;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+const NIGHT_BG = new THREE.Color('#160f1a');
+const DAY_BG = new THREE.Color('#efe5d6');
+scene.background = NIGHT_BG.clone();
+scene.fog = new THREE.FogExp2(NIGHT_BG, 0.015);
+
+const cols = Math.min(4, Math.max(1, owners.length));
+const rows = Math.ceil(owners.length / cols);
+const spanW = Math.max(10, cols * 4.2);
+const aspectBoost = Math.max(1, 1.32 / Math.max(0.55, window.innerWidth / window.innerHeight));
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, (7.6 + rows * 1.4) * aspectBoost, (spanW * 0.92 + 7.5) * aspectBoost);
+const DEFAULT_TARGET = new THREE.Vector3(0, 1.8, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 4.5;
+controls.maxDistance = 36;
+controls.maxPolarAngle = Math.PI * 0.48;
+
+const hemiLight = new THREE.HemisphereLight('#c896d6', '#33221d', 0.72);
+scene.add(hemiLight);
+const keyLight = new THREE.DirectionalLight('#ffd6a6', 1.45);
+keyLight.position.set(12, 22, 16);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.left = -18; keyLight.shadow.camera.right = 18;
+keyLight.shadow.camera.top = 18; keyLight.shadow.camera.bottom = -18;
+keyLight.shadow.bias = -0.0005;
+scene.add(keyLight);
+
+const neonLight = new THREE.PointLight('#ff6e8a', 2.4, 24, 1.4);
+neonLight.position.set(-5, 6, -4);
+scene.add(neonLight);
+const warmLamp = new THREE.PointLight('#ffb85c', 2.2, 24, 1.4);
+warmLamp.position.set(5, 6, 4);
+scene.add(warmLamp);
+
+// Wooden Shop Floor & Listening Counter
+const floor = new THREE.Mesh(
+  new THREE.CylinderGeometry(24, 24, 0.5, 64),
+  new THREE.MeshStandardMaterial({ color: '#5c3f2e', roughness: 0.78 })
+);
+floor.position.y = -0.25; floor.receiveShadow = true;
+scene.add(floor);
+
+const walnutMat = new THREE.MeshStandardMaterial({ color: '#6b452d', roughness: 0.65 });
+const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#3b261a', roughness: 0.72 });
+const goldMat = new THREE.MeshStandardMaterial({ color: '#f2bd52', metalness: 0.75, roughness: 0.24 });
+const vinylBlackMat = new THREE.MeshStandardMaterial({ color: '#161618', metalness: 0.35, roughness: 0.26 });
+
+// Centerpiece Hi-Fi Turntable Console
+const ttGroup = new THREE.Group();
+ttGroup.position.set(0, 0, rows > 1 ? rows * 2.2 + 2.6 : 4.2);
+scene.add(ttGroup);
+
+const ttBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.35, 2.4), darkWoodMat);
+ttBase.position.y = 0.68; ttBase.castShadow = true; ttBase.receiveShadow = true;
+ttGroup.add(ttBase);
+
+const platter = new THREE.Group();
+platter.position.set(-0.32, 1.42, 0);
+ttGroup.add(platter);
+
+const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.05, 40), vinylBlackMat);
+disc.castShadow = true; platter.add(disc);
+const labelDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 24), goldMat);
+platter.add(labelDisc);
+const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), goldMat);
+spindle.position.y = 0.05; platter.add(spindle);
+
+// Tonearm
+const armPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.22, 12), goldMat);
+armPivot.position.set(1.05, 1.46, -0.58); ttGroup.add(armPivot);
+const tonearm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.25, 8), goldMat);
+tonearm.rotation.z = Math.PI / 2;
+tonearm.rotation.y = 0.55;
+tonearm.position.set(0.55, 1.54, -0.25);
+ttGroup.add(tonearm);
+
+// Record Crates (one per owner)
+const crateRecords = [];
+const interactiveMeshes = [];
+const lpEntries = [];
+const goldEntries = [];
+
+owners.forEach((owner, idx) => {
+  const col = idx % cols;
+  const row = Math.floor(idx / cols);
+  const cx = (col - (cols - 1) / 2) * 4.1;
+  const cz = (row - (rows - 1) / 2) * 4.2 - 0.6;
+
+  const cGroup = new THREE.Group();
+  cGroup.position.set(cx, 0, cz);
+  scene.add(cGroup);
+
+  // Wooden LP Crate Table + Bin walls
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.25, 2.5), darkWoodMat);
+  stand.position.y = 0.625; stand.castShadow = true; stand.receiveShadow = true;
+  stand.userData = { type: 'crate', owner };
+  cGroup.add(stand);
+
+  const binFront = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.65, 0.12), walnutMat);
+  binFront.position.set(0, 1.55, 1.2); binFront.castShadow = true;
+  binFront.userData = { type: 'crate', owner };
+  cGroup.add(binFront);
+
+  const binBack = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.95, 0.12), walnutMat);
+  binBack.position.set(0, 1.72, -1.2); binBack.castShadow = true;
+  cGroup.add(binBack);
+
+  [-1.5, 1.5].forEach(sx => {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 2.5), walnutMat);
+    side.position.set(sx, 1.65, 0); side.castShadow = true;
+    cGroup.add(side);
+  });
+  interactiveMeshes.push(stand, binFront);
+
+  // Repos -> Upright 3D LP Sleeves inside the crate!
+  const repos = (owner.repos || []).slice(0, 26);
+  const stepZ = repos.length > 1 ? Math.min(0.24, 1.85 / repos.length) : 0;
+
+  repos.forEach((repo, rIdx) => {
+    const zPos = 0.88 - rIdx * stepZ;
+    const baseY = 1.92;
+    const coverTex = createAlbumCover(repo.name, owner.name + repo.name + rIdx, repo.private, repo.archived);
+    const frontMat = new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.5 });
+    const edgeMat = new THREE.MeshStandardMaterial({ color: repo.private ? '#a89b8a' : '#262220', roughness: 0.7 });
+
+    const lpGroup = new THREE.Group();
+    lpGroup.position.set(0, baseY, zPos);
+    lpGroup.rotation.x = -0.1;
+
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.05), [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, edgeMat]);
+    sleeve.castShadow = true;
+    sleeve.userData = { type: 'lp', owner, repo };
+    lpGroup.add(sleeve);
+
+    // Subtle black vinyl edge peeking slightly above public sleeves
+    if (!repo.private) {
+      const peek = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.025, 24), vinylBlackMat);
+      peek.rotation.x = Math.PI / 2;
+      peek.position.y = 0.18;
+      lpGroup.add(peek);
+    }
+
+    cGroup.add(lpGroup);
+    interactiveMeshes.push(sleeve);
+    lpEntries.push({ group: lpGroup, frontMat, owner, repo, baseY, targetY: baseY });
+  });
+
+  // Releases -> Gold Edition Discs displayed on top of crate back rim
+  const ownerRels = releasesMap[owner.name.toLowerCase()] || [];
+  ownerRels.forEach((rel, gIdx) => {
+    const gx = (gIdx - (ownerRels.length - 1) / 2) * 1.15;
+    const gDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.05, 32), goldMat);
+    gDisc.rotation.x = Math.PI / 2 - 0.15;
+    gDisc.position.set(gx, 2.75, -1.08);
+    gDisc.castShadow = true;
+    gDisc.userData = { type: 'gold', owner, release: rel };
+    cGroup.add(gDisc);
+    interactiveMeshes.push(gDisc);
+    goldEntries.push({ mesh: gDisc, owner, release: rel, phase: hashStr(rel.name) * 6.28 });
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'crate-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${owner.repos.length}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  crateRecords.push({
+    owner,
+    center: new THREE.Vector3(cx, 1.85, cz),
+    camPos: new THREE.Vector3(cx, 4.6, cz + 5.8),
+    labelPos: new THREE.Vector3(cx, 1.45, cz + 1.55),
+    labelEl,
+    releases: ownerRels
+  });
+});
+
+// UI & Camera Flight
+let activeOwner = null, goldsOnly = false, showLabels = true, spinning = true, isNight = true, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active'; allChip.type = 'button';
+allChip.innerHTML = `매장 전체<span class="cnt">${crateRecords.length}</span>`;
+allChip.addEventListener('click', resetView);
+branchBar.appendChild(allChip);
+
+crateRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip'; chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectCrate(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  lpEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    e.group.visible = !goldsOnly;
+    const hit = Boolean(q && textMatch);
+    e.targetY = hit ? e.baseY + 0.65 : e.baseY;
+    e.frontMat.opacity = (!ownerMatch || (q && !textMatch)) ? 0.25 : 1;
+    e.frontMat.transparent = e.frontMat.opacity < 1;
+  });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectCrate(ownerName) {
+  const rec = crateRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName; setActiveChip(ownerName); applyHighlights();
+  flyTo(rec.camPos, rec.center);
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `🎛️ ${rec.owner.name}`;
+  let html = `
+    <div>
+      <span class="meta-tag">LP ${repos.length}장</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-gold">명반 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>💿 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '화이트라벨 테스트반 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-l-idx="${i}" type="button"><span>🎵 ${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => btn.addEventListener('click', () => openGold(rec.owner, rec.releases[Number(btn.dataset.rIdx)])));
+  inspBody.querySelectorAll('[data-l-idx]').forEach(btn => btn.addEventListener('click', () => openLP(rec.owner, repos[Number(btn.dataset.lIdx)])));
+}
+
+function openLP(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '🎵 화이트라벨 테스트반 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 저장소</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 무지 화이트라벨 LP로 보관되며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-crate" type="button">← ${escapeHtml(owner.name)} 박스 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = `🎵 ${repo.name}`;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 LP'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '라이너 노트가 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-crate" type="button">← ${escapeHtml(owner.name)} 박스 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-crate')?.addEventListener('click', () => selectCrate(owner.name));
+}
+
+function openGold(owner, rel) {
+  inspTitle.textContent = `💿 ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-gold">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">레코드 샵 상단에 골드 에디션으로 전시된 외부 출시 대표작입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-crate" type="button">← ${escapeHtml(owner.name)} 박스 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-crate')?.addEventListener('click', () => selectCrate(owner.name));
+}
+
+function resetView() {
+  activeOwner = null; setActiveChip(null); applyHighlights();
+  inspector.hidden = true; flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting + Pull-Up LP Hover Animation
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let hoveredLP = null, downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  hoveredLP = null;
+  if (hits.length > 0) {
+    const obj = hits[0].object;
+    const d = obj.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'gold') tooltip.innerHTML = `💿 ${escapeHtml(d.release.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.release.kind || '출시작')}</small>`;
+    else if (d.type === 'lp') {
+      hoveredLP = obj.parent;
+      tooltip.innerHTML = `🎵 ${escapeHtml(d.repo.private ? '화이트라벨 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개' : d.repo.archived ? '아카이브' : '공개 LP'}</small>`;
+    } else tooltip.innerHTML = `🎛️ ${escapeHtml(d.owner.name)}<small>LP ${d.owner.repos.length}장</small>`;
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'gold') openGold(d.owner, d.release);
+  else if (d.type === 'lp') openLP(d.owner, d.repo);
+  else if (d.type === 'crate') selectCrate(d.owner.name);
+});
+
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-spin').addEventListener('click', e => { spinning = !spinning; e.currentTarget.classList.toggle('is-active', spinning); });
+document.getElementById('btn-golds').addEventListener('click', e => { goldsOnly = !goldsOnly; e.currentTarget.classList.toggle('is-active', goldsOnly); applyHighlights(); });
+document.getElementById('btn-labels').addEventListener('click', e => { showLabels = !showLabels; e.currentTarget.classList.toggle('is-active', showLabels); document.getElementById('labels-layer').style.display = showLabels ? '' : 'none'; });
+document.getElementById('btn-theme').addEventListener('click', e => {
+  isNight = !isNight;
+  document.body.classList.toggle('is-night', isNight);
+  e.currentTarget.textContent = isNight ? '주간 레코드 샵' : '심야 LP 바';
+  const bg = isNight ? NIGHT_BG : DAY_BG;
+  scene.background = bg.clone();
+  scene.fog = new THREE.FogExp2(bg, isNight ? 0.015 : 0.011);
+  hemiLight.intensity = isNight ? 0.72 : 1.35;
+  keyLight.intensity = isNight ? 1.45 : 1.85;
+  neonLight.intensity = isNight ? 2.4 : 0.25;
+  warmLamp.intensity = isNight ? 2.2 : 0.4;
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.045);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  if (spinning) platter.rotation.y -= dt * 1.8;
+
+  lpEntries.forEach(e => {
+    const goal = (hoveredLP === e.group) ? e.baseY + 0.72 : e.targetY;
+    e.group.position.y += (goal - e.group.position.y) * 0.16;
+  });
+  goldEntries.forEach(g => { g.mesh.rotation.z += dt * 0.6; });
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    crateRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${((projVec.x * 0.5 + 0.5) * window.innerWidth).toFixed(1)}px`;
+      rec.labelEl.style.top = `${((-projVec.y * 0.5 + 0.5) * window.innerHeight).toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>
