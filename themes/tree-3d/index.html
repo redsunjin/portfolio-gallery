@@ -806,6 +806,7 @@ function appendRichPreview(repo, container) {
       img.src = thumbUrl;
       img.alt = repo.name || '미리보기';
       img.loading = 'lazy';
+      img.addEventListener('error', () => { img.remove(); if (!ytId) box.remove(); });
       box.appendChild(img);
     }
     if (ytId) {
@@ -819,6 +820,7 @@ function appendRichPreview(repo, container) {
         const iframe = document.createElement('iframe');
         iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
         iframe.title = repo.name || 'YouTube Video';
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
         iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
         iframe.allowFullscreen = true;
         box.appendChild(iframe);

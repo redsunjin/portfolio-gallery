@@ -23,7 +23,7 @@ const SHORTENER_HOSTS = new Set([
   'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rb.gy', 'is.gd',
   'shorturl.at', 'cutt.ly', 'ow.ly', 'buff.ly', 'tiny.cc', 'rebrand.ly'
 ]);
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?|.*\.local$|.*\.internal$)/i;
+const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.0\.0\.0|\[?::1?\]?|\[?fe[89ab][0-9a-f]:|\[?f[cd][0-9a-f]{2}:|\[?::ffff:|.*\.local$|.*\.internal$)/i;
 
 const [mode, ...args] = process.argv.slice(2);
 
@@ -42,13 +42,41 @@ function isSafePublicHttpsUrl(raw) {
   try { u = new URL(raw.trim()); } catch { return { ok: false, reason: 'Invalid URL format' }; }
   if (u.protocol !== 'https:') return { ok: false, reason: 'Only https:// URLs are allowed' };
   const host = u.hostname.toLowerCase();
-  if (PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+  if (PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host) || /^\[?[0-9a-f:]+\]?$/.test(host)) {
     return { ok: false, reason: 'Raw IP or local/private host is not allowed' };
   }
   if (SHORTENER_HOSTS.has(host)) {
     return { ok: false, reason: `URL shortener (${host}) is not allowed for security` };
   }
   return { ok: true, url: u.toString() };
+}
+
+async function readTextLimited(res, maxBytes) {
+  const cl = Number(res.headers.get('content-length') || 0);
+  if (cl > maxBytes * 4) throw new Error(`Response too large (${cl} bytes)`);
+  if (!res.body || typeof res.body.getReader !== 'function') {
+    const txt = await res.text();
+    return txt.slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        chunks.push(value.subarray(0, Math.max(0, value.byteLength - (total - maxBytes))));
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map(c => Buffer.from(c))).toString('utf8');
 }
 
 function extractYouTubeId(rawUrl) {
@@ -77,7 +105,8 @@ function decodeXmlEntities(str) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .trim();
 }
 
@@ -133,11 +162,13 @@ async function fetchOpenGraph(url) {
       signal: AbortSignal.timeout(8000),
       headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' }
     });
+    const finalCheck = isSafePublicHttpsUrl(res.url || url);
+    if (!finalCheck.ok) return { title: '', description: '', thumbnail: '' };
     if (!res.ok) return { title: '', description: '', thumbnail: '' };
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('text/html')) return { title: '', description: '', thumbnail: '' };
-    const html = (await res.text()).slice(0, 65536);
-    return extractMetaFromHtml(html, res.url || url);
+    const html = await readTextLimited(res, 131072);
+    return extractMetaFromHtml(html, finalCheck.url);
   } catch {
     return { title: '', description: '', thumbnail: '' };
   }
@@ -399,9 +430,31 @@ async function runAddItem() {
   else console.log(`✅ ${action === 'added' ? 'Added' : 'Updated'} [${item.kind}] "${item.name}" in "${owner.name}" -> ${dataPath}`);
 }
 
+function sanitizeReleases(rawReleases) {
+  const out = {};
+  if (!rawReleases || typeof rawReleases !== 'object') return out;
+  for (const [key, list] of Object.entries(rawReleases)) {
+    if (!Array.isArray(list)) continue;
+    const clean = [];
+    for (const rel of list) {
+      if (!rel || typeof rel !== 'object') continue;
+      const check = isSafePublicHttpsUrl(rel.url);
+      if (!check.ok) continue;
+      clean.push({
+        name: String(rel.name || '').trim() || check.url,
+        url: check.url,
+        ...(rel.kind ? { kind: String(rel.kind).trim() } : {})
+      });
+    }
+    if (clean.length > 0) out[key.toLowerCase()] = clean;
+  }
+  return out;
+}
+
 async function runSync() {
   const jsonMode = hasFlag(args, '--json');
   const skipNetwork = hasFlag(args, '--skip-network');
+  const strictMode = hasFlag(args, '--strict');
   const configPath = path.resolve(getFlag(args, '--config', 'data/sources.example.json'));
   const outPath = path.resolve(getFlag(args, '--out', 'dist/portfolio.json'));
 
@@ -463,9 +516,11 @@ async function runSync() {
         const feedUrl = src.playlistId
           ? `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(src.playlistId)}`
           : `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(src.channelId)}`;
-        const res = await fetch(feedUrl, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
+        const res = await fetch(feedUrl, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
+        const finalYt = isSafePublicHttpsUrl(res.url || feedUrl);
+        if (!finalYt.ok) throw new Error(`Unsafe redirect: ${finalYt.reason}`);
         if (!res.ok) throw new Error(`YouTube RSS HTTP ${res.status}`);
-        const xml = await res.text();
+        const xml = await readTextLimited(res, 2 * 1024 * 1024);
         const repos = parseYouTubeFeed(xml, src.limit || 10, Array.isArray(src.tools) ? src.tools : ['YouTube']);
         owners.push({
           name: src.group || 'YouTube · 영상 아카이브',
@@ -476,9 +531,11 @@ async function runSync() {
       } else if (src.type === 'rss' && src.url) {
         const check = isSafePublicHttpsUrl(src.url);
         if (!check.ok) throw new Error(check.reason);
-        const res = await fetch(check.url, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
+        const res = await fetch(check.url, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
+        const finalRss = isSafePublicHttpsUrl(res.url || check.url);
+        if (!finalRss.ok) throw new Error(`Unsafe redirect: ${finalRss.reason}`);
         if (!res.ok) throw new Error(`RSS HTTP ${res.status}`);
-        const xml = await res.text();
+        const xml = await readTextLimited(res, 2 * 1024 * 1024);
         const repos = parseGenericFeed(xml, src.limit || 10, src.kind || 'article', Array.isArray(src.tools) ? src.tools : []);
         owners.push({
           name: src.group || '블로그 · 아티클',
@@ -502,19 +559,22 @@ async function runSync() {
       notice: cfg.meta?.notice || '비공개 작업은 익명 노드로 표시되며 이름·설명·링크를 공개하지 않습니다.'
     },
     owners,
-    releases: cfg.releases || {}
+    releases: sanitizeReleases(cfg.releases)
   };
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify(output, null, 2) + '\n', 'utf8');
 
   const totalItems = owners.reduce((s, o) => s + o.repos.length, 0);
-  const summary = { ok: true, out: outPath, groups: owners.length, totalItems, report };
+  const errorCount = report.filter(r => r.status.startsWith('error:')).length;
+  const hasErrors = errorCount > 0;
+  const summary = { ok: !(strictMode && hasErrors), hasErrors, errorCount, out: outPath, groups: owners.length, totalItems, report };
   if (jsonMode) process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
   else {
     console.log(`🌱 Synced ${totalItems} item(s) across ${owners.length} group(s) -> ${outPath}`);
     for (const r of report) console.log(`  - [${r.type}] ${r.group}: ${r.count} (${r.status})`);
   }
+  if (strictMode && hasErrors) process.exit(1);
 }
 
 if (mode === 'add-item') {

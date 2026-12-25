@@ -109,6 +109,8 @@ function verifyDataFile(relPath, checks) {
 
   let privLeaks = 0;
   let invalidOwners = 0;
+  let unsafeUrls = 0;
+  const isHttpLike = (v) => typeof v === 'string' && /^https?:\/\//i.test(v.trim());
   for (const owner of data.owners) {
     if (!owner.name || !Array.isArray(owner.repos)) {
       invalidOwners++;
@@ -118,7 +120,30 @@ function verifyDataFile(relPath, checks) {
       if (repo.private && (repo.url || repo.description || repo.thumbnail || repo.embedUrl)) {
         privLeaks++;
       }
+      if (!repo.private) {
+        if (repo.url && !isHttpLike(repo.url)) unsafeUrls++;
+        if (repo.thumbnail && !isHttpLike(repo.thumbnail)) unsafeUrls++;
+        if (repo.embedUrl && !isHttpLike(repo.embedUrl)) unsafeUrls++;
+      }
     }
+  }
+  if (data.releases && typeof data.releases === 'object') {
+    for (const list of Object.values(data.releases)) {
+      if (!Array.isArray(list)) continue;
+      for (const rel of list) {
+        if (rel && rel.url && !isHttpLike(rel.url)) unsafeUrls++;
+      }
+    }
+  }
+
+  if (unsafeUrls > 0) {
+    checks.push({
+      id: `data.url_safety:${relPath}`,
+      status: 'fail',
+      file: relPath,
+      message: `${relPath}: ${unsafeUrls} unsafe non-http(s) URL(s) detected.`,
+      fixHint: 'Ensure every url, thumbnail, embedUrl, and release url starts with https:// or http://.'
+    });
   }
 
   if (invalidOwners > 0) {
@@ -245,6 +270,16 @@ function runVerify(args) {
             file: t.entry,
             message: `Theme "${t.id}": external links must include rel="noopener noreferrer".`,
             fixHint: 'Add `rel="noopener noreferrer"` to external `target="_blank"` links.'
+          });
+        }
+        if (/href=["']\$\{escapeHtml\((?:rel|repo)\.url\)\}["']/.test(html)) {
+          themeOk = false;
+          checks.push({
+            id: `theme.unsafe_href:${t.id}`,
+            status: 'fail',
+            file: t.entry,
+            message: `Theme "${t.id}": raw rel.url/repo.url interpolated directly into href without http(s) protocol guard.`,
+            fixHint: 'Validate URLs with safeMediaUrl() or safeHttpUrl() before interpolating into href.'
           });
         }
         if (t.preview && !t.preview.startsWith('http')) {
