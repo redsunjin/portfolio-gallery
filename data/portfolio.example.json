@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "그루",
+    "subtitle": "배움과 작업의 나무",
+    "eyebrow": "PORTFOLIO GALLERY · SAMPLE",
+    "author": "your-github-id",
+    "date": "2026-12-25",
+    "notice": "비공개 저장소는 익명 잎으로 표시되며 이름과 링크를 공개하지 않습니다."
+  },
+  "owners": [
+    {
+      "name": "your-github-id",
+      "repos": [
+        { "name": "portfolio-gallery", "private": false, "archived": false, "description": "오픈소스 포트폴리오 시각화 갤러리", "url": "https://github.com/your-github-id/portfolio-gallery" },
+        { "name": "cli-helper", "private": false, "archived": false, "description": "개발 생산성 CLI 도구", "url": "https://github.com/your-github-id/cli-helper" },
+        { "name": "design-tokens", "private": false, "archived": false, "description": "공용 디자인 토큰 시스템", "url": "https://github.com/your-github-id/design-tokens" },
+        { "name": "ml-notes", "private": false, "archived": false, "description": "논문 구현 및 학습 노트", "url": "https://github.com/your-github-id/ml-notes" },
+        { "name": "비공개 저장소 1", "private": true },
+        { "name": "비공개 저장소 2", "private": true },
+        { "name": "비공개 저장소 3", "private": true }
+      ]
+    },
+    {
+      "name": "side-project-lab",
+      "repos": [
+        { "name": "focus-timer", "private": false, "archived": false, "description": "미니멀 뽀모도로 웹 앱", "url": "https://github.com/side-project-lab/focus-timer" },
+        { "name": "habit-garden", "private": false, "archived": false, "description": "습관 기록 정원 앱", "url": "https://github.com/side-project-lab/habit-garden" },
+        { "name": "비공개 저장소 1", "private": true },
+        { "name": "비공개 저장소 2", "private": true }
+      ]
+    },
+    {
+      "name": "open-tools",
+      "repos": [
+        { "name": "markdown-slides", "private": false, "archived": false, "description": "마크다운 발표 자료 변환기", "url": "https://github.com/open-tools/markdown-slides" },
+        { "name": "json-diff-web", "private": false, "archived": false, "description": "브라우저 기반 JSON 비교기", "url": "https://github.com/open-tools/json-diff-web" },
+        { "name": "비공개 저장소 1", "private": true }
+      ]
+    }
+  ],
+  "releases": {
+    "your-github-id": [
+      { "name": "Portfolio Gallery Demo", "url": "https://example.com/demo", "kind": "웹 서비스" }
+    ],
+    "side-project-lab": [
+      { "name": "Focus Timer App", "url": "https://example.com/focus-timer", "kind": "출시 앱" },
+      { "name": "Habit Garden", "url": "https://example.com/habit-garden", "kind": "출시 앱" }
+    ]
+  }
+}

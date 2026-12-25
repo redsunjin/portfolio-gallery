@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그루 · 배움과 작업의 나무</title>
+<style>
+  :root {
+    --bg-ui: rgba(252, 249, 238, 0.86);
+    --bg-ui-solid: #fcf9ee;
+    --ink: #1e3326;
+    --muted: #4f6657;
+    --edge: rgba(120, 142, 118, 0.35);
+    --accent: #2c6e49;
+    --fruit: #d97724;
+    --shadow: 0 10px 30px rgba(24, 42, 30, 0.12);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.is-night {
+    --bg-ui: rgba(18, 28, 24, 0.82);
+    --bg-ui-solid: #121c18;
+    --ink: #edf4ee;
+    --muted: #9eb5a6;
+    --edge: rgba(154, 194, 165, 0.22);
+    --accent: #6cc58b;
+    --fruit: #ffb454;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #ecefe1; color: var(--ink);
+  }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 16px;
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small {
+    font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent);
+  }
+  .back-link {
+    font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none;
+    padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge);
+  }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px;
+    border-radius: 9px; border: 1px solid var(--edge);
+    background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 10;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+    max-width: min(420px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--edge); background: var(--bg-ui);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body.is-night .btn.is-active { color: #0e1c14; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px);
+    overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 999px; box-shadow: var(--shadow);
+    scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(120, 150, 125, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body.is-night .chip.is-active { color: #0e1c14; }
+  .chip .cnt { opacity: .65; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(330px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column;
+    background: var(--bg-ui); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag {
+    display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; background: rgba(120, 150, 125, 0.18); color: var(--ink);
+  }
+  .inspector .meta-tag.is-fruit { background: rgba(236, 158, 88, 0.25); color: var(--fruit); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none;
+    font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body.is-night .inspector .open-link { color: #0e1c14; }
+  .inspector .repo-list {
+    margin: 12px 0 0; padding: 0; list-style: none;
+    overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px;
+  }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; text-align: left; padding: 6px 9px; border-radius: 8px;
+    border: 1px solid transparent; background: rgba(120, 150, 125, 0.08);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .75; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-fruit { background: rgba(236, 158, 88, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none;
+    background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px;
+    padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word;
+    transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .branch-label {
+    position: absolute; transform: translate(-50%, -50%);
+    padding: 3px 8px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink);
+    border: 1px solid var(--edge); font-size: 11px; font-weight: 700;
+    white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.08);
+  }
+  .branch-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9;
+    display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px;
+    background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 64px; right: 12px; left: 12px; width: auto; max-height: 46vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap" aria-label="배움과 작업의 나무 3D"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · TREE</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">그루</h1>
+  <p class="subtitle" id="subtitle">배움과 작업의 나무</p>
+  <p class="summary" id="summary">데이터를 불러오는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="조직 또는 저장소 검색..." aria-label="저장소 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">시점 초기화</button>
+  <button class="btn is-active" id="btn-orbit" type="button">자동 회전</button>
+  <button class="btn" id="btn-fruits" type="button">열매만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">가지 라벨</button>
+  <button class="btn" id="btn-theme" type="button">밤 모드</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#6eb36b"></i>공개 저장소</span>
+  <span><i class="dot" style="background:#2d5a43"></i>비공개(익명)</span>
+  <span><i class="dot" style="background:#f59e42"></i>출시작 열매</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="조직 가지 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Load standard portfolio.json (supports ?data=... query parameter)
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+
+async function loadPortfolioData(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releases = data.releases || {};
+
+document.title = `${meta.title || '그루'} · ${meta.subtitle || '배움과 작업의 나무'}`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · TREE OF MAKING`;
+document.getElementById('title').textContent = meta.title || '그루';
+document.getElementById('subtitle').textContent = meta.subtitle || '배움과 작업의 나무';
+
+const allRepos = data.owners.flatMap(o => o.repos);
+const privateCount = allRepos.filter(r => r.private).length;
+const totalFruits = Object.values(releases).reduce((s, arr) => s + arr.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.date || ''} 스냅샷 · 가지 ${data.owners.length}개 · 저장소 잎 ${allRepos.length}장(비공개 ${privateCount}) · 열매 ${totalFruits}개`;
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20261224);
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+const DAY_BG = new THREE.Color('#e8efe0');
+const NIGHT_BG = new THREE.Color('#0f1a16');
+scene.background = DAY_BG.clone();
+scene.fog = new THREE.FogExp2(DAY_BG, 0.017);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, 9.2, 23.5);
+const DEFAULT_TARGET = new THREE.Vector3(0, 6.8, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 6;
+controls.maxDistance = 42;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.42;
+
+const hemiLight = new THREE.HemisphereLight('#f8faee', '#597458', 1.25);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#fff6e0', 1.9);
+sunLight.position.set(14, 24, 16);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 65;
+const d = 18;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+const rimLight = new THREE.DirectionalLight('#a8d8b9', 0.55);
+rimLight.position.set(-14, 10, -14);
+scene.add(rimLight);
+
+// Ground Island
+const islandGroup = new THREE.Group();
+scene.add(islandGroup);
+const hill = new THREE.Mesh(
+  new THREE.CylinderGeometry(8.8, 10.6, 1.8, 48, 1),
+  new THREE.MeshStandardMaterial({ color: '#9ab483', roughness: 0.92, metalness: 0.02 })
+);
+hill.position.y = -0.9;
+hill.receiveShadow = true;
+islandGroup.add(hill);
+
+const moss = new THREE.Mesh(
+  new THREE.SphereGeometry(8.9, 40, 16, 0, Math.PI * 2, 0, Math.PI * 0.28),
+  new THREE.MeshStandardMaterial({ color: '#88a871', roughness: 0.95 })
+);
+moss.scale.set(1, 0.22, 1);
+moss.position.y = -1.25;
+moss.receiveShadow = true;
+islandGroup.add(moss);
+
+const pebbleGeo = new THREE.DodecahedronGeometry(0.35, 1);
+const pebbleMat = new THREE.MeshStandardMaterial({ color: '#a8a99a', roughness: 0.9 });
+for (let i = 0; i < 14; i++) {
+  const a = rand() * Math.PI * 2;
+  const r = 2.4 + rand() * 5.2;
+  const p = new THREE.Mesh(pebbleGeo, pebbleMat);
+  p.position.set(Math.cos(a) * r, 0.08, Math.sin(a) * r);
+  p.scale.set(0.7 + rand() * 1.1, 0.4 + rand() * 0.4, 0.7 + rand() * 1.1);
+  p.rotation.y = rand() * Math.PI;
+  p.receiveShadow = true;
+  p.castShadow = true;
+  islandGroup.add(p);
+}
+
+// Tree Builder
+const barkMat = new THREE.MeshStandardMaterial({ color: '#6b4e38', roughness: 0.92, metalness: 0.03 });
+
+function createTaperedBranch(points, rStart, rEnd, tubularSegments = 20, radialSegments = 10) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, tubularSegments, 1, radialSegments, false);
+  const pos = geo.attributes.position;
+  const ringCount = tubularSegments + 1;
+  const vertsPerRing = radialSegments + 1;
+  const center = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < ringCount; i++) {
+    const t = i / tubularSegments;
+    curve.getPointAt(t, center);
+    const radius = rStart * (1 - t) + rEnd * t;
+    for (let j = 0; j < vertsPerRing; j++) {
+      const idx = i * vertsPerRing + j;
+      v.fromBufferAttribute(pos, idx);
+      v.sub(center).multiplyScalar(radius).add(center);
+      pos.setXYZ(idx, v.x, v.y, v.z);
+    }
+  }
+  geo.computeVertexNormals();
+  return { geo, curve };
+}
+
+const treeGroup = new THREE.Group();
+scene.add(treeGroup);
+
+const trunkPoints = [
+  new THREE.Vector3(0, -0.3, 0),
+  new THREE.Vector3(0.18, 2.2, -0.12),
+  new THREE.Vector3(-0.14, 4.8, 0.16),
+  new THREE.Vector3(0.05, 7.2, -0.05),
+  new THREE.Vector3(0, 9.2, 0)
+];
+const { geo: trunkGeo, curve: trunkCurve } = createTaperedBranch(trunkPoints, 1.28, 0.42, 28, 14);
+const trunkMesh = new THREE.Mesh(trunkGeo, barkMat);
+trunkMesh.castShadow = true;
+trunkMesh.receiveShadow = true;
+treeGroup.add(trunkMesh);
+
+for (let i = 0; i < 6; i++) {
+  const angle = (i / 6) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+  const rootPts = [
+    new THREE.Vector3(Math.cos(angle) * 0.45, 1.5, Math.sin(angle) * 0.45),
+    new THREE.Vector3(Math.cos(angle) * 1.65, 0.55, Math.sin(angle) * 1.65),
+    new THREE.Vector3(Math.cos(angle) * 3.2, -0.05, Math.sin(angle) * 3.2)
+  ];
+  const { geo } = createTaperedBranch(rootPts, 0.48, 0.11, 12, 8);
+  const rootMesh = new THREE.Mesh(geo, barkMat);
+  rootMesh.castShadow = true;
+  rootMesh.receiveShadow = true;
+  treeGroup.add(rootMesh);
+}
+
+function createLeafGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.24, 0.18, 0.26, 0.55, 0, 0.85);
+  shape.bezierCurveTo(-0.26, 0.55, -0.24, 0.18, 0, 0);
+  const geo = new THREE.ShapeGeometry(shape, 5);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setZ(i, Math.abs(x) * 0.32 - y * y * 0.12);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const leafGeo = createLeafGeometry();
+
+const ownersSorted = [...data.owners].sort((a, b) => b.repos.length - a.repos.length);
+const maxRepos = Math.max(1, ownersSorted[0]?.repos.length || 1);
+
+const branchRecords = [];
+const interactiveMeshes = [];
+const leafEntries = [];
+const fruitEntries = [];
+
+const PUBLIC_COLORS = ['#6bb366', '#7ec26b', '#569f5c', '#8dc970'];
+const PRIVATE_COLOR = new THREE.Color('#2d5a43');
+const MATCH_COLOR = new THREE.Color('#e86f3a');
+const DIM_COLOR = new THREE.Color('#5a6b5e');
+
+const fruitGeo = new THREE.SphereGeometry(0.27, 16, 14);
+const stemGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.24, 6);
+const stemMat = new THREE.MeshStandardMaterial({ color: '#4f3825', roughness: 0.9 });
+const GOLDEN_ANGLE = 2.399963229728653;
+
+ownersSorted.forEach((owner, idx) => {
+  const count = owner.repos.length;
+  const weight = Math.sqrt(count) / Math.sqrt(maxRepos);
+  const isCrown = idx === 0;
+
+  const attachT = isCrown ? 0.92 : 0.44 + (idx / Math.max(1, ownersSorted.length)) * 0.44;
+  const start = trunkCurve.getPointAt(attachT);
+
+  const az = idx * GOLDEN_ANGLE + 0.4;
+  const reach = isCrown ? 2.1 : 3.4 + weight * 3.1;
+  const rise = isCrown ? 3.2 : 1.7 + (idx % 3) * 0.75 + weight * 1.1;
+
+  const mid = new THREE.Vector3(start.x + Math.cos(az) * reach * 0.55, start.y + rise * 0.62, start.z + Math.sin(az) * reach * 0.55);
+  const tip = new THREE.Vector3(start.x + Math.cos(az) * reach, start.y + rise, start.z + Math.sin(az) * reach);
+
+  const rStart = 0.18 + weight * 0.34;
+  const rEnd = 0.06 + weight * 0.11;
+  const { geo: bGeo, curve: bCurve } = createTaperedBranch([start, mid, tip], rStart, rEnd, 16, 8);
+  const bMesh = new THREE.Mesh(bGeo, barkMat.clone());
+  bMesh.castShadow = true;
+  bMesh.receiveShadow = true;
+  bMesh.userData = { type: 'branch', owner };
+  treeGroup.add(bMesh);
+  interactiveMeshes.push(bMesh);
+
+  const subCount = Math.max(2, Math.min(5, Math.ceil(count / 14)));
+  const subTips = [tip];
+  for (let s = 0; s < subCount; s++) {
+    const st = 0.45 + (s / subCount) * 0.45;
+    const sStart = bCurve.getPointAt(st);
+    const sAz = az + ((s % 2 === 0 ? 1 : -1) * (0.45 + rand() * 0.45));
+    const sLen = 1.2 + weight * 1.8 + rand() * 0.6;
+    const sTip = new THREE.Vector3(sStart.x + Math.cos(sAz) * sLen, sStart.y + 0.6 + rand() * 1.1, sStart.z + Math.sin(sAz) * sLen);
+    const sMid = sStart.clone().lerp(sTip, 0.5);
+    sMid.y += 0.35;
+    const { geo: sGeo } = createTaperedBranch([sStart, sMid, sTip], rEnd * 1.15, 0.04, 10, 6);
+    const sMesh = new THREE.Mesh(sGeo, bMesh.material);
+    sMesh.castShadow = true;
+    sMesh.userData = { type: 'branch', owner };
+    treeGroup.add(sMesh);
+    interactiveMeshes.push(sMesh);
+    subTips.push(sTip);
+  }
+
+  const clusterCenter = new THREE.Vector3();
+  subTips.forEach(p => clusterCenter.add(p));
+  clusterCenter.divideScalar(subTips.length);
+  clusterCenter.y += 0.45;
+
+  const spreadRadius = isCrown ? 2.85 : 1.05 + weight * 1.55;
+  owner.repos.forEach((repo, rIdx) => {
+    const anchor = subTips[rIdx % subTips.length];
+    const phi = Math.acos(1 - 2 * ((rIdx + 0.5) / Math.max(count, 4)));
+    const theta = Math.PI * (1 + Math.sqrt(5)) * rIdx;
+    const r = 0.35 + Math.pow(rand(), 0.65) * spreadRadius * 0.72;
+    const pos = new THREE.Vector3(
+      anchor.x + Math.sin(phi) * Math.cos(theta) * r,
+      anchor.y + Math.cos(phi) * r * 0.68 + 0.25,
+      anchor.z + Math.sin(phi) * Math.sin(theta) * r
+    );
+
+    const baseColor = repo.private ? PRIVATE_COLOR.clone() : new THREE.Color(PUBLIC_COLORS[(rIdx + idx) % PUBLIC_COLORS.length]);
+    const mat = new THREE.MeshStandardMaterial({ color: baseColor, roughness: repo.private ? 0.8 : 0.62, metalness: 0.04, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(leafGeo, mat);
+    mesh.position.copy(pos);
+    const s = (repo.private ? 0.66 : 0.84) + rand() * 0.22;
+    mesh.scale.setScalar(s);
+    mesh.rotation.set((rand() - 0.5) * 1.3, rand() * Math.PI * 2, (rand() - 0.5) * 1.1);
+    mesh.castShadow = true;
+    mesh.userData = { type: 'leaf', owner, repo };
+    treeGroup.add(mesh);
+    interactiveMeshes.push(mesh);
+    leafEntries.push({ mesh, owner, repo, baseColor, baseScale: s, baseRot: mesh.rotation.clone(), phase: rand() * Math.PI * 2 });
+  });
+
+  const decoCount = Math.max(10, Math.round(14 + weight * 18));
+  const decoMat = new THREE.MeshStandardMaterial({ color: '#9ec285', roughness: 0.85, side: THREE.DoubleSide, transparent: true, opacity: 0.62 });
+  for (let k = 0; k < decoCount; k++) {
+    const anchor = subTips[k % subTips.length];
+    const a1 = rand() * Math.PI * 2, a2 = (rand() - 0.5) * Math.PI, rr = 0.4 + rand() * spreadRadius * 0.8;
+    const dMesh = new THREE.Mesh(leafGeo, decoMat);
+    dMesh.position.set(anchor.x + Math.cos(a1) * Math.cos(a2) * rr, anchor.y + Math.sin(a2) * rr * 0.65 + 0.3, anchor.z + Math.sin(a1) * Math.cos(a2) * rr);
+    dMesh.scale.setScalar(0.55 + rand() * 0.35);
+    dMesh.rotation.set(rand() * 2, rand() * 6, rand() * 2);
+    treeGroup.add(dMesh);
+  }
+
+  const rawReleases = releases[owner.name.toLowerCase()] || [];
+  const ownerReleases = rawReleases.map(item => Array.isArray(item) ? { name: item[0], url: item[1] } : item);
+  ownerReleases.forEach((rel, fIdx) => {
+    const anchor = subTips[(fIdx + 1) % subTips.length];
+    const angle = (fIdx / Math.max(1, ownerReleases.length)) * Math.PI * 2 + 0.6;
+    const fruitGroup = new THREE.Group();
+    fruitGroup.position.set(anchor.x + Math.cos(angle) * 0.72, anchor.y - 0.32 - (fIdx % 2) * 0.22, anchor.z + Math.sin(angle) * 0.72);
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    stem.position.y = 0.28;
+    fruitGroup.add(stem);
+    const fMat = new THREE.MeshStandardMaterial({ color: '#f59e42', emissive: '#e06d1b', emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.12 });
+    const fMesh = new THREE.Mesh(fruitGeo, fMat);
+    fMesh.castShadow = true;
+    fMesh.userData = { type: 'fruit', owner, name: rel.name, url: rel.url, kind: rel.kind };
+    fruitGroup.add(fMesh);
+    treeGroup.add(fruitGroup);
+    interactiveMeshes.push(fMesh);
+    fruitEntries.push({ group: fruitGroup, mesh: fMesh, owner, name: rel.name, url: rel.url, phase: rand() * Math.PI * 2 });
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'branch-label';
+  labelEl.innerHTML = `${owner.name}<span>${count}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  branchRecords.push({
+    owner, mesh: bMesh, center: clusterCenter,
+    labelPos: clusterCenter.clone().add(new THREE.Vector3(0, isCrown ? 2.3 : 1.35, 0)),
+    labelEl, releases: ownerReleases
+  });
+});
+
+// Particles
+const particleCount = 70;
+const pPositions = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount; i++) {
+  const a = rand() * Math.PI * 2, r = 2 + rand() * 11;
+  pPositions[i * 3] = Math.cos(a) * r;
+  pPositions[i * 3 + 1] = 1 + rand() * 13;
+  pPositions[i * 3 + 2] = Math.sin(a) * r;
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+const pMat = new THREE.PointsMaterial({ color: '#fff2a6', size: 0.16, transparent: true, opacity: 0.55 });
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// UI State
+let activeOwner = null, fruitsOnly = false, showLabels = true, isNight = false, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active';
+allChip.textContent = '전체 보기';
+allChip.addEventListener('click', () => resetView());
+branchBar.appendChild(allChip);
+
+const chipMap = new Map();
+branchRecords.forEach(rec => {
+  const btn = document.createElement('button');
+  btn.className = 'chip';
+  btn.innerHTML = `${rec.owner.name}<span class="cnt">${rec.owner.repos.length}</span>`;
+  btn.addEventListener('click', () => focusBranch(rec));
+  branchBar.appendChild(btn);
+  chipMap.set(rec.owner.name, btn);
+});
+
+function updateChipActive(ownerName) {
+  allChip.classList.toggle('is-active', !ownerName);
+  for (const [name, btn] of chipMap.entries()) btn.classList.toggle('is-active', name === ownerName);
+}
+
+function resetView() {
+  activeOwner = null;
+  updateChipActive(null);
+  document.getElementById('inspector').hidden = true;
+  flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+  applyVisualFilters();
+}
+
+function focusBranch(rec) {
+  activeOwner = rec.owner;
+  updateChipActive(rec.owner.name);
+  const dir = rec.center.clone().setY(0);
+  if (dir.lengthSq() < 0.2) dir.set(0.3, 0, 1);
+  dir.normalize();
+  flyTo(rec.center.clone().addScaledVector(dir, 9.5).add(new THREE.Vector3(0, 2.2, 0)), rec.center);
+  showOwnerInspector(rec);
+  applyVisualFilters();
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function showOwnerInspector(rec) {
+  inspector.hidden = false;
+  inspTitle.textContent = rec.owner.name;
+  inspBody.innerHTML = '';
+  const pubCnt = rec.owner.repos.filter(r => !r.private).length;
+  const tag = document.createElement('span');
+  tag.className = 'meta-tag';
+  tag.textContent = `저장소 ${rec.owner.repos.length}개 · 공개 ${pubCnt} / 비공개 ${rec.owner.repos.length - pubCnt}`;
+  inspBody.appendChild(tag);
+
+  const list = document.createElement('ul');
+  list.className = 'repo-list';
+  rec.releases.forEach(rel => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = 'repo-item is-fruit';
+    b.innerHTML = `<span>🍊 ${rel.name}</span><span class="badge">${rel.kind || '출시작'}</span>`;
+    b.addEventListener('click', () => showFruitInspector(rec.owner.name, rel.name, rel.url, rel.kind));
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+  rec.owner.repos.forEach(repo => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = 'repo-item';
+    b.innerHTML = `<span>${repo.name}</span><span class="badge">${repo.private ? '비공개' : '공개'}</span>`;
+    b.addEventListener('click', () => showRepoInspector(rec.owner, repo));
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+  inspBody.appendChild(list);
+}
+
+function showRepoInspector(owner, repo) {
+  inspector.hidden = false;
+  inspTitle.textContent = `${owner.name} / ${repo.name}`;
+  inspBody.innerHTML = '';
+  const tag = document.createElement('span');
+  tag.className = 'meta-tag';
+  tag.textContent = repo.private ? '비공개 저장소 · 이름 및 링크 비공개' : (repo.archived ? '공개 · 보관됨' : '공개 저장소');
+  inspBody.appendChild(tag);
+  if (!repo.private && repo.description) {
+    const p = document.createElement('p');
+    p.className = 'desc';
+    p.textContent = repo.description;
+    inspBody.appendChild(p);
+  }
+  if (!repo.private && repo.url) {
+    const br = document.createElement('div');
+    const a = document.createElement('a');
+    a.className = 'open-link';
+    a.href = repo.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'GitHub에서 열기 ↗';
+    br.appendChild(a);
+    inspBody.appendChild(br);
+  }
+}
+
+function showFruitInspector(ownerName, name, url, kind) {
+  inspector.hidden = false;
+  inspTitle.textContent = `🍊 ${name}`;
+  inspBody.innerHTML = '';
+  const tag = document.createElement('span');
+  tag.className = 'meta-tag is-fruit';
+  tag.textContent = `${ownerName} · ${kind || '외부 출시작'}`;
+  inspBody.appendChild(tag);
+  const br = document.createElement('div');
+  const a = document.createElement('a');
+  a.className = 'open-link';
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = '출시작 열기 ↗';
+  br.appendChild(a);
+  inspBody.appendChild(br);
+}
+
+function applyVisualFilters() {
+  const q = searchTerm.trim().toLowerCase();
+  leafEntries.forEach(entry => {
+    const isMatch = q ? `${entry.owner.name}/${entry.repo.name} ${entry.repo.description || ''}`.toLowerCase().includes(q) : false;
+    const inActiveBranch = !activeOwner || entry.owner === activeOwner;
+    if (fruitsOnly) {
+      entry.mesh.material.color.copy(DIM_COLOR);
+      entry.mesh.material.transparent = true;
+      entry.mesh.material.opacity = 0.24;
+      entry.mesh.scale.setScalar(entry.baseScale * 0.85);
+    } else if (q) {
+      if (isMatch) {
+        entry.mesh.material.color.copy(MATCH_COLOR);
+        entry.mesh.material.transparent = false;
+        entry.mesh.material.opacity = 1;
+        entry.mesh.scale.setScalar(entry.baseScale * 1.45);
+      } else {
+        entry.mesh.material.color.copy(DIM_COLOR);
+        entry.mesh.material.transparent = true;
+        entry.mesh.material.opacity = 0.25;
+        entry.mesh.scale.setScalar(entry.baseScale * 0.82);
+      }
+    } else if (!inActiveBranch) {
+      entry.mesh.material.color.copy(entry.baseColor).lerp(DIM_COLOR, 0.55);
+      entry.mesh.material.transparent = true;
+      entry.mesh.material.opacity = 0.35;
+      entry.mesh.scale.setScalar(entry.baseScale * 0.9);
+    } else {
+      entry.mesh.material.color.copy(entry.baseColor);
+      entry.mesh.material.transparent = false;
+      entry.mesh.material.opacity = 1;
+      entry.mesh.scale.setScalar(entry.baseScale);
+    }
+  });
+  fruitEntries.forEach(f => {
+    const matchFruit = !q || `${f.owner.name}/${f.name}`.toLowerCase().includes(q);
+    f.mesh.scale.setScalar(fruitsOnly ? 1.45 : (q && matchFruit ? 1.35 : 1));
+    f.mesh.material.emissiveIntensity = (fruitsOnly || isNight) ? 1.15 : 0.45;
+  });
+}
+
+document.getElementById('btn-reset').addEventListener('click', resetView);
+const btnOrbit = document.getElementById('btn-orbit');
+btnOrbit.addEventListener('click', () => { controls.autoRotate = !controls.autoRotate; btnOrbit.classList.toggle('is-active', controls.autoRotate); });
+const btnFruits = document.getElementById('btn-fruits');
+btnFruits.addEventListener('click', () => { fruitsOnly = !fruitsOnly; btnFruits.classList.toggle('is-active', fruitsOnly); applyVisualFilters(); });
+const btnLabels = document.getElementById('btn-labels');
+btnLabels.addEventListener('click', () => { showLabels = !showLabels; btnLabels.classList.toggle('is-active', showLabels); document.getElementById('labels-layer').style.display = showLabels ? 'block' : 'none'; });
+const btnTheme = document.getElementById('btn-theme');
+btnTheme.addEventListener('click', () => {
+  isNight = !isNight;
+  document.body.classList.toggle('is-night', isNight);
+  btnTheme.textContent = isNight ? '낮 모드' : '밤 모드';
+  btnTheme.classList.toggle('is-active', isNight);
+  const bg = isNight ? NIGHT_BG : DAY_BG;
+  scene.background.copy(bg);
+  scene.fog.color.copy(bg);
+  hemiLight.intensity = isNight ? 0.48 : 1.25;
+  sunLight.intensity = isNight ? 0.55 : 1.9;
+  sunLight.color.set(isNight ? '#9ec5ff' : '#fff6e0');
+  pMat.opacity = isNight ? 0.95 : 0.45;
+  pMat.size = isNight ? 0.24 : 0.14;
+  applyVisualFilters();
+});
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyVisualFilters(); });
+
+// Raycasting
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let hoveredObj = null, downPos = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; camAnim = null; });
+renderer.domElement.addEventListener('pointermove', e => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length > 0) {
+    const obj = hits[0].object;
+    hoveredObj = obj;
+    wrap.style.cursor = 'pointer';
+    const u = obj.userData;
+    if (u.type === 'fruit') tooltip.innerHTML = `🍊 ${u.name}<small>${u.owner.name} · ${u.kind || '외부 출시작'} (클릭)</small>`;
+    else if (u.type === 'leaf') tooltip.innerHTML = `${u.repo.name}<small>${u.owner.name} · ${u.repo.private ? '비공개 저장소' : '공개 저장소'}</small>`;
+    else if (u.type === 'branch') tooltip.innerHTML = `🌿 ${u.owner.name}<small>저장소 ${u.owner.repos.length}개 · 클릭해 가지 확대</small>`;
+    tooltip.style.left = `${e.clientX}px`;
+    tooltip.style.top = `${e.clientY}px`;
+    tooltip.hidden = false;
+  } else {
+    hoveredObj = null;
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || !hoveredObj) return;
+  const u = hoveredObj.userData;
+  if (u.type === 'fruit') showFruitInspector(u.owner.name, u.name, u.url, u.kind);
+  else if (u.type === 'leaf') showRepoInspector(u.owner, u.repo);
+  else if (u.type === 'branch') {
+    const rec = branchRecords.find(r => r.owner === u.owner);
+    if (rec) focusBranch(rec);
+  }
+});
+
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  for (let i = 0; i < leafEntries.length; i++) {
+    const e = leafEntries[i];
+    e.mesh.rotation.z = e.baseRot.z + Math.sin(t * 1.45 + e.phase) * 0.08;
+    e.mesh.rotation.x = e.baseRot.x + Math.cos(t * 1.1 + e.phase) * 0.05;
+  }
+  for (let i = 0; i < fruitEntries.length; i++) {
+    const f = fruitEntries[i];
+    f.group.rotation.z = Math.sin(t * 1.6 + f.phase) * 0.09;
+  }
+  particles.rotation.y = t * 0.04;
+  particles.position.y = Math.sin(t * 0.6) * 0.25;
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.035);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (showLabels) {
+    const w = window.innerWidth, h = window.innerHeight;
+    for (let i = 0; i < branchRecords.length; i++) {
+      const rec = branchRecords[i];
+      projVec.copy(rec.labelPos).project(camera);
+      const visible = projVec.z < 1 && (!activeOwner || activeOwner === rec.owner);
+      rec.labelEl.style.opacity = visible ? '1' : '0';
+      if (visible) {
+        rec.labelEl.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
+        rec.labelEl.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
+      }
+    }
+  }
+}
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+animate();
+</script>
+</body>
+</html>

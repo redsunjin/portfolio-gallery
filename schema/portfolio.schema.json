@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portfolio Gallery Data Schema",
+  "description": "Standard JSON format shared across all Portfolio Gallery themes (Tree, Forest, Constellation, etc.).",
+  "type": "object",
+  "required": ["meta", "owners"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["title", "author"],
+      "properties": {
+        "title": { "type": "string", "description": "Short portfolio title (e.g. 그루)" },
+        "subtitle": { "type": "string", "description": "Subtitle describing the journey (e.g. 배움과 작업의 나무)" },
+        "eyebrow": { "type": "string", "description": "Small uppercase label above the title" },
+        "author": { "type": "string", "description": "GitHub username or display name" },
+        "date": { "type": "string", "description": "Snapshot date (YYYY-MM-DD)" },
+        "notice": { "type": "string", "description": "Optional privacy or context notice" }
+      }
+    },
+    "owners": {
+      "type": "array",
+      "description": "GitHub accounts or organizations (rendered as main branches, trees, or clusters)",
+      "items": {
+        "type": "object",
+        "required": ["name", "repos"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "repos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "private"],
+              "properties": {
+                "name": { "type": "string" },
+                "private": { "type": "boolean" },
+                "archived": { "type": "boolean" },
+                "description": { "type": "string" },
+                "url": { "type": "string", "format": "uri" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "releases": {
+      "type": "object",
+      "description": "Map of lowercase owner name to list of externally launched works (rendered as fruits/highlights)",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name", "url"],
+          "properties": {
+            "name": { "type": "string" },
+            "url": { "type": "string", "format": "uri" },
+            "kind": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

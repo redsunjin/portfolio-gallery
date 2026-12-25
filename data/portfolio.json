@@ -1,0 +1,1134 @@
+{
+  "meta": {
+    "title": "그루",
+    "subtitle": "배움과 작업의 나무",
+    "eyebrow": "REDSUNJIN · TREE OF MAKING",
+    "author": "redsunjin",
+    "date": "2026-12-24",
+    "notice": "비공개 저장소는 익명 잎으로 표시되며, 이름과 링크를 공개하지 않습니다."
+  },
+  "owners": [
+    {
+      "name": "redsunjin",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/.github"
+        },
+        {
+          "name": "agent-control-plane",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/agent-control-plane"
+        },
+        {
+          "name": "agent_estate",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/agent_estate"
+        },
+        {
+          "name": "ai-velocity-control-theory",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/ai-velocity-control-theory"
+        },
+        {
+          "name": "assetpass",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/assetpass"
+        },
+        {
+          "name": "builder",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/builder"
+        },
+        {
+          "name": "civic-ai-hub",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/civic-ai-hub"
+        },
+        {
+          "name": "concept-playlab",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/concept-playlab"
+        },
+        {
+          "name": "consentguard-ai-public",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/consentguard-ai-public"
+        },
+        {
+          "name": "CoQuery",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/CoQuery"
+        },
+        {
+          "name": "dev_showcase",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/dev_showcase"
+        },
+        {
+          "name": "dureondureon-pleos-submission",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/dureondureon-pleos-submission"
+        },
+        {
+          "name": "LDS-AB-Swarm",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/LDS-AB-Swarm"
+        },
+        {
+          "name": "LLDC",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/LLDC"
+        },
+        {
+          "name": "LM_Bookshelf",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/LM_Bookshelf"
+        },
+        {
+          "name": "maestro-coding",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/maestro-coding"
+        },
+        {
+          "name": "NestClaw",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/NestClaw"
+        },
+        {
+          "name": "npu_ai_web",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/npu_ai_web"
+        },
+        {
+          "name": "OpenCourse-TTS-Helper",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/OpenCourse-TTS-Helper"
+        },
+        {
+          "name": "RFS-cli",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/RFS-cli"
+        },
+        {
+          "name": "track",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/track"
+        },
+        {
+          "name": "trunk_rag",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/trunk_rag"
+        },
+        {
+          "name": "uiux-vibe-studio",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/uiux-vibe-studio"
+        },
+        {
+          "name": "voice-approve",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/voice-approve"
+        },
+        {
+          "name": "worldline-board",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/redsunjin/worldline-board"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 4",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 5",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 6",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 7",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 8",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 9",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 10",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 11",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 12",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 13",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 14",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 15",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 16",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 17",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 18",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 19",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 20",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 21",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 22",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 23",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 24",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 25",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 26",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 27",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 28",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 29",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 30",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 31",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 32",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 33",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 34",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 35",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 36",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 37",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 38",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 39",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 40",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 41",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 42",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 43",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 44",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 45",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 46",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 47",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 48",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 49",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 50",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 51",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 52",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 53",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 54",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 55",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 56",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 57",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 58",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "4xThunder",
+      "repos": [
+        {
+          "name": "4xthunder.github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/4xThunder/4xthunder.github.io"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "buddy-agent-k",
+      "repos": [
+        {
+          "name": "buddy-agent-k.github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/buddy-agent-k/buddy-agent-k.github.io"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "e3o-labs",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/e3o-labs/.github"
+        },
+        {
+          "name": "e3o-labs.github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/e3o-labs/e3o-labs.github.io"
+        },
+        {
+          "name": "EduMechanic-3D",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/e3o-labs/EduMechanic-3D"
+        },
+        {
+          "name": "ExSuite",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/e3o-labs/ExSuite"
+        },
+        {
+          "name": "pet-readiness-simulator",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/e3o-labs/pet-readiness-simulator"
+        },
+        {
+          "name": "SynergyLab",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/e3o-labs/SynergyLab"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 4",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 5",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 6",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 7",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 8",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 9",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 10",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 11",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 12",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "FamOps",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FamOps/.github"
+        },
+        {
+          "name": "3sec",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FamOps/3sec"
+        },
+        {
+          "name": "famops.github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FamOps/famops.github.io"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "FlashGTA",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FlashGTA/.github"
+        },
+        {
+          "name": "clearguide",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FlashGTA/clearguide"
+        },
+        {
+          "name": "coding-picker",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FlashGTA/coding-picker"
+        },
+        {
+          "name": "flashgta.github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FlashGTA/flashgta.github.io"
+        },
+        {
+          "name": "migrationKIT",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/FlashGTA/migrationKIT"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 4",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 5",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 6",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 7",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 8",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 9",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 10",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "Lightning-Public",
+      "repos": [
+        {
+          "name": "ane-context-ai",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/ane-context-ai"
+        },
+        {
+          "name": "AquaGuard-AI",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/AquaGuard-AI"
+        },
+        {
+          "name": "event-parking-orchestrator",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/event-parking-orchestrator"
+        },
+        {
+          "name": "github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/github.io"
+        },
+        {
+          "name": "interactive-signal-os",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/interactive-signal-os"
+        },
+        {
+          "name": "kiosk_ar_assistant",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/kiosk_ar_assistant"
+        },
+        {
+          "name": "public-safety-guardian-os",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/public-safety-guardian-os"
+        },
+        {
+          "name": "safecircle",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/safecircle"
+        },
+        {
+          "name": "senior-trust-gateway",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Lightning-Public/senior-trust-gateway"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 4",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 5",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 6",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "Tangle-Studio",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Tangle-Studio/.github"
+        },
+        {
+          "name": "book",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Tangle-Studio/book"
+        },
+        {
+          "name": "Collapse",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Tangle-Studio/Collapse"
+        },
+        {
+          "name": "CoreHacker",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Tangle-Studio/CoreHacker"
+        },
+        {
+          "name": "Tangle-Ops",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Tangle-Studio/Tangle-Ops"
+        },
+        {
+          "name": "tangle-studio.github.io",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/Tangle-Studio/tangle-studio.github.io"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 4",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 5",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 6",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 7",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 8",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 9",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 10",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 11",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 12",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 13",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 14",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 15",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 16",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 17",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 18",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 19",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 20",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 21",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 22",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 23",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 24",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 25",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 26",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 27",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 28",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 29",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 30",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 31",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 32",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 33",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 34",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 35",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 36",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "TDSG-AX",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/TDSG-AX/.github"
+        },
+        {
+          "name": "md_viewr",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/TDSG-AX/md_viewr"
+        },
+        {
+          "name": "selim_AgentFit",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/TDSG-AX/selim_AgentFit"
+        },
+        {
+          "name": "selim_chatSpark",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/TDSG-AX/selim_chatSpark"
+        },
+        {
+          "name": "selim_LlmVramCalc",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/TDSG-AX/selim_LlmVramCalc"
+        },
+        {
+          "name": "tdax-foundation",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/TDSG-AX/tdax-foundation"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 3",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 4",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 5",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 6",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 7",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 8",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 9",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 10",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 11",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 12",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 13",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 14",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 15",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 16",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 17",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 18",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 19",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 20",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 21",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 22",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 23",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 24",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 25",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "The-Graph-of-Infinite-Truth",
+      "repos": [
+        {
+          "name": ".github",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/The-Graph-of-Infinite-Truth/.github"
+        },
+        {
+          "name": "workspace",
+          "private": false,
+          "archived": false,
+          "url": "https://github.com/The-Graph-of-Infinite-Truth/workspace"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "private": true
+        }
+      ]
+    }
+  ],
+  "releases": {
+    "redsunjin": [
+      {
+        "name": "dev_showcase",
+        "url": "https://redsunjin.github.io/dev_showcase/"
+      },
+      {
+        "name": "UI/UX Vibe Studio",
+        "url": "https://redsunjin.github.io/uiux-vibe-studio/"
+      },
+      {
+        "name": "개념 플레이랩",
+        "url": "https://redsunjin.github.io/concept-playlab/series.html"
+      }
+    ],
+    "e3o-labs": [
+      {
+        "name": "TRIP119",
+        "url": "https://apps.apple.com/kr/app/id6797895828"
+      },
+      {
+        "name": "나란히 걸어봄",
+        "url": "https://apps.apple.com/kr/app/id6808245716"
+      },
+      {
+        "name": "Lucky",
+        "url": "https://apps.apple.com/kr/app/id6808886591"
+      },
+      {
+        "name": "Umbra",
+        "url": "https://apps.apple.com/kr/app/id6826828418"
+      }
+    ],
+    "buddy-agent-k": [
+      {
+        "name": "김콩",
+        "url": "https://apps.apple.com/kr/app/id6804726430"
+      }
+    ],
+    "tangle-studio": [
+      {
+        "name": "핑거라이드 클럽",
+        "url": "https://tangle-studio.github.io/finger-ride/"
+      },
+      {
+        "name": "붕괴",
+        "url": "https://tangle-studio.github.io/Collapse/"
+      },
+      {
+        "name": "Tactile Solar Studio",
+        "url": "https://tactile-solar-studio.web.app/"
+      }
+    ],
+    "famops": [
+      {
+        "name": "3SEC",
+        "url": "https://famops.github.io/3sec/"
+      }
+    ]
+  }
+}
