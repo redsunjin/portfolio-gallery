@@ -2,6 +2,8 @@
 
 # Portfolio Gallery `v1.0.0`
 
+[![Portfolio Gallery v1.0 — 10 Interactive 3D GitHub Portfolio Worlds](./assets/og-banner.png)](https://redsunjin.github.io/portfolio-gallery/?lang=en)
+
 > **Turn your GitHub work into interactive 3D visual portfolios — built for humans and coding agents.**  
 > An agent-native, zero-build open-source gallery that transforms a single `portfolio.json` into 10 interactive 3D visual worlds, hosted free on GitHub Pages. · [Changelog](./CHANGELOG.md) · [Roadmap](./ROADMAP.md)
 

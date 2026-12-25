@@ -183,6 +183,7 @@
     .legend { display: none; }
     .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
   }
+  body.is-preview .hud-header, body.is-preview .hud-tools, body.is-preview .hud-branches, body.is-preview .legend, body.is-preview #labels-layer, body.is-preview .inspector, body.is-preview .tooltip { display: none !important; }
 </style>
 <script type="importmap">
 {
@@ -1032,6 +1033,7 @@ animate();
 <script>
 (() => {
   const sp = new URLSearchParams(location.search);
+  if (sp.get('preview') === '1') document.body.classList.add('is-preview');
   const qLang = (sp.get('lang') || '').toLowerCase();
   let lang = (qLang === 'en' || qLang === 'ko') ? qLang
     : (localStorage.getItem('pg_lang') || ((navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en'));
