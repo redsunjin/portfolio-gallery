@@ -6,8 +6,9 @@
 대표작 몇 개만 나열하는 정적인 이력서 대신, 그동안 여러 분야에서 만들고 배운 전체 GitHub 작업의 밀도를 직관적인 3D 작품으로 보여줍니다.  
 [HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything)의 **Registry Hub + Agent Creation Skill + Verification & Single-File Export Harness** 아키텍처에서 영감을 받아 설계했습니다.
 
-- **공식 갤러리 허브 (즉시 체험 가능)**: `index.html`에서 GitHub 아이디만 입력하면 로그인 없이 4개 3D 테마로 내 저장소를 바로 미리볼 수 있습니다.
-- **에이전트 친화 문서**: 코딩 에이전트는 [AGENTS.md](./AGENTS.md), [llms.txt](./llms.txt), [SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)를 읽고 즉시 새 테마를 제작·검증할 수 있습니다.
+- **🌐 공식 갤러리 & 즉시 체험 (GitHub Pages)**: **https://redsunjin.github.io/portfolio-gallery/**  
+  상단 입력창에 GitHub 아이디만 넣으면 로그인 없이 10개 3D 테마로 내 저장소를 바로 미리볼 수 있습니다.
+- **🤖 에이전트 친화 문서**: 코딩 에이전트는 [AGENTS.md](./AGENTS.md), [llms.txt](./llms.txt), [SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)를 읽고 즉시 새 테마를 제작·검증할 수 있습니다.
 
 ---
 
