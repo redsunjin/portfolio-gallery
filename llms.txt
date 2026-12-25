@@ -47,6 +47,8 @@
 
 ## Quick CLI Commands (Node.js 18+, Zero Dependencies)
 - Collect GitHub data: `node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`
-- Verify registry, schema, privacy, XSS, showcase (machine-readable for AI): `node scripts/pg.mjs verify --json`
+- Scaffold a new contract-compliant 3D theme: `node scripts/pg.mjs scaffold <theme-id> --title "<Title>" --register --json`
+- Verify static contracts (machine-readable for AI): `node scripts/pg.mjs verify --json`
+- Verify dynamic runtime + privacy canary (Playwright): `node scripts/pg.mjs verify [theme-id] --runtime [--snapshot]`
 - Safely add a community showcase link: `node scripts/pg.mjs showcase add --author <id> --title "<Title>" --theme <theme-id> --url "https://<url>" --summary "<Summary>"`
 - Export single deployable HTML: `node scripts/pg.mjs export <theme-id> --out dist/<theme-id>.html`

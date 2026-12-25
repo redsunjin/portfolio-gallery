@@ -66,3 +66,26 @@ jobs:
           else
             echo "No showcase.json or data/portfolio.json changes in this PR — skipped community quorum gate."
           fi
+
+      - name: Detect modified themes for dynamic runtime check
+        id: theme-diff
+        if: github.event.pull_request != null
+        env:
+          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          THEMES=$(git diff --name-only "$BASE_REF"...HEAD | grep -E '^themes/[^/]+/index\.html$' | awk -F/ '{print $2}' | sort -u | tr '\n' ' ')
+          echo "themes=$THEMES" >> "$GITHUB_OUTPUT"
+
+      - name: Run Dynamic Runtime & Privacy Canary Gate (themes/** PRs)
+        if: steps.theme-diff.outputs.themes != ''
+        env:
+          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+          THEMES: ${{ steps.theme-diff.outputs.themes }}
+        run: |
+          npm install --no-save --prefix /tmp/pg-pw playwright
+          /tmp/pg-pw/node_modules/.bin/playwright install chromium
+          git show "$BASE_REF:scripts/verify-runtime.mjs" > /tmp/trusted-verify-runtime.mjs 2>/dev/null || cp scripts/verify-runtime.mjs /tmp/trusted-verify-runtime.mjs
+          for tid in $THEMES; do
+            echo "=== Runtime verifying theme: $tid ==="
+            PLAYWRIGHT_DIR=/tmp/pg-pw PG_ROOT="$GITHUB_WORKSPACE" node /tmp/trusted-verify-runtime.mjs "$tid"
+          done

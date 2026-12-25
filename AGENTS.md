@@ -53,9 +53,16 @@ When creating or editing any theme at `themes/<id>/index.html`, you **MUST** sat
 
 ### A. Build a New Theme
 1. Read `integrations/skills/portfolio-gallery/SKILL.md` and `themes/tree-3d/index.html` as reference.
-2. Create `themes/<new-id>/index.html`.
-3. Register it in `registry.json` (`status: "live"`, `entry: "./themes/<new-id>/index.html"`).
-4. Run `node scripts/pg.mjs verify <new-id>`.
+2. Scaffold a contract-compliant Zero-Build 3D starter:
+   ```bash
+   node scripts/pg.mjs scaffold <new-id> --title "<Title>" --subtitle "<Subtitle>" --register --json
+   ```
+3. Customize the 3D scene in `themes/<new-id>/index.html`.
+4. Run static + dynamic verification:
+   ```bash
+   node scripts/pg.mjs verify <new-id> --json
+   node scripts/pg.mjs verify <new-id> --runtime --snapshot
+   ```
 5. Test standalone export: `node scripts/pg.mjs export <new-id> --out dist/<new-id>-standalone.html`.
 
 ### B. Generate a User's Portfolio & Export

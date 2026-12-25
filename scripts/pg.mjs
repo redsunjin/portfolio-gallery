@@ -3,7 +3,8 @@
  * Portfolio Gallery CLI (pg) — Agent-Native, Zero-Build Harness
  *
  * Commands:
- *   node scripts/pg.mjs verify [theme-id] [--json]
+ *   node scripts/pg.mjs verify [theme-id] [--runtime] [--snapshot] [--json]
+ *   node scripts/pg.mjs scaffold <theme-id> --title "<Title>" [--subtitle "<Sub>"] [--icon "✨"] [--register] [--json]
  *   node scripts/pg.mjs showcase add --author <id> --title <t> --theme <id> --url <https> --summary <s> [--dry-run] [--json]
  *   node scripts/pg.mjs export <theme-id> [--data data/portfolio.json] [--out dist/<theme-id>.html]
  *   node scripts/pg.mjs fetch --user <id> [--orgs org1,org2]
@@ -553,8 +554,331 @@ function runExport(args) {
   console.log(`📦 Exported standalone HTML: ${outRel} (${(Buffer.byteLength(injected) / 1024).toFixed(1)} KB)`);
 }
 
+function buildScaffoldHtml({ id, title, subtitle, icon }) {
+  const safeTitle = title.replace(/[<>&"]/g, '');
+  const safeSubtitle = subtitle.replace(/[<>&"]/g, '');
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeTitle} · Portfolio Gallery</title>
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; }
+    #canvas-host { position: fixed; inset: 0; }
+    .hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; pointer-events: none; z-index: 10; }
+    .hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+    .pill { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14); color: #f8fafc; padding: 8px 14px; border-radius: 999px; font-size: 13px; text-decoration: none; cursor: pointer; }
+    .pill:hover { border-color: rgba(255,212,59,0.65); }
+    input.pill { min-width: 180px; outline: none; }
+    .chips { position: fixed; bottom: 16px; left: 16px; right: 16px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 10; }
+    .inspector { position: fixed; top: 72px; right: 16px; width: min(320px, calc(100vw - 32px)); background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 16px; display: none; z-index: 20; }
+    .inspector.open { display: block; }
+    .inspector a { color: #ffd43b; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <header class="hud">
+    <div class="hud-group">
+      <a id="back-link" class="pill" href="../../index.html">← 갤러리</a>
+      <span class="pill" id="title-badge">${icon} ${safeTitle} · ${safeSubtitle}</span>
+    </div>
+    <div class="hud-group">
+      <input id="search-input" class="pill" type="search" placeholder="저장소 검색..." aria-label="저장소 검색" />
+      <button id="mood-btn" class="pill" type="button">☀️ 낮 / 🌙 밤</button>
+    </div>
+  </header>
+  <aside id="inspector" class="inspector" aria-live="polite"></aside>
+  <nav id="owner-chips" class="chips" aria-label="계정 및 조직"></nav>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(window.location.search);
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function safeUrl(raw) {
+  try {
+    const u = new URL(String(raw || ''));
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : '';
+  } catch { return ''; }
+}
+
+// Preserve ?user= and ?lang= on back link
+(function updateBackLink() {
+  const keep = new URLSearchParams();
+  if (params.get('user')) keep.set('user', params.get('user'));
+  if (params.get('lang')) keep.set('lang', params.get('lang'));
+  const qs = keep.toString();
+  if (qs) document.getElementById('back-link').href = '../../index.html?' + qs;
+})();
+
+async function loadPortfolioData() {
+  const ghUser = params.get('user');
+  if (ghUser) {
+    const key = 'pg_gh_user_' + ghUser.toLowerCase();
+    const cached = sessionStorage.getItem(key);
+    if (cached) return JSON.parse(cached);
+    const res = await fetch('https://api.github.com/users/' + encodeURIComponent(ghUser) + '/repos?per_page=100&sort=updated');
+    if (!res.ok) throw new Error('GitHub API ' + res.status);
+    const repos = await res.json();
+    const byLang = new Map();
+    const releases = {};
+    for (const r of repos) {
+      const group = r.language || 'General';
+      if (!byLang.has(group)) byLang.set(group, []);
+      byLang.get(group).push({ name: r.name, private: false, archived: Boolean(r.archived), description: r.description || '', url: r.html_url });
+      if (r.homepage && /^https?:\\/\\//i.test(r.homepage)) {
+        const gKey = group.toLowerCase();
+        (releases[gKey] ||= []).push({ name: r.name, url: r.homepage, kind: 'web' });
+      }
+    }
+    const data = {
+      meta: { title: ghUser, subtitle: '${safeSubtitle}', author: ghUser },
+      owners: [...byLang.entries()].map(([name, list]) => ({ name, repos: list })),
+      releases
+    };
+    sessionStorage.setItem(key, JSON.stringify(data));
+    return data;
+  }
+
+  const embedded = document.getElementById('portfolio-data');
+  if (embedded?.textContent?.trim()) return JSON.parse(embedded.textContent);
+
+  const dataUrl = params.get('data') || '../../data/portfolio.json';
+  const res = await fetch(dataUrl);
+  if (!res.ok) throw new Error('Failed to load ' + dataUrl);
+  return res.json();
+}
+
+// Hollow 3D Ribbon Outline helper (avoids WebGL 1px LineLoop limit)
+function createHollowRibbon(radius = 0.62, thickness = 0.08, segments = 32) {
+  const geo = new THREE.RingGeometry(radius, radius + thickness, segments);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffd43b, side: THREE.DoubleSide });
+  return new THREE.Mesh(geo, mat);
+}
+
+async function init() {
+  const data = await loadPortfolioData();
+  const host = document.getElementById('canvas-host');
+  const scene = new THREE.Scene();
+  let isNight = true;
+  scene.background = new THREE.Color(0x0f172a);
+  scene.fog = new THREE.FogExp2(0x0f172a, 0.018);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 8, 18);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  host.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const dir = new THREE.DirectionalLight(0xfff4d6, 1.3);
+  dir.position.set(8, 14, 10);
+  dir.castShadow = true;
+  scene.add(dir);
+
+  // Build placeholder 3D nodes per owner/repo — replace with your custom 3D metaphor!
+  const nodes = [];
+  const owners = Array.isArray(data.owners) ? data.owners : [];
+  const chipsEl = document.getElementById('owner-chips');
+  const inspectorEl = document.getElementById('inspector');
+
+  owners.forEach((owner, oi) => {
+    const angle = (oi / Math.max(owners.length, 1)) * Math.PI * 2;
+    const cx = Math.cos(angle) * 5;
+    const cz = Math.sin(angle) * 5;
+
+    const chip = document.createElement('button');
+    chip.className = 'pill';
+    chip.textContent = owner.name;
+    chip.onclick = () => { controls.target.set(cx, 1, cz); };
+    chipsEl.appendChild(chip);
+
+    (owner.repos || []).forEach((repo, ri) => {
+      const geo = new THREE.IcosahedronGeometry(repo.private ? 0.35 : 0.48, 1);
+      const mat = new THREE.MeshStandardMaterial({
+        color: repo.private ? 0x94a3b8 : 0x38bdf8,
+        roughness: 0.4,
+        emissiveIntensity: 0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      const subAngle = (ri / Math.max(owner.repos.length, 1)) * Math.PI * 2;
+      mesh.position.set(cx + Math.cos(subAngle) * 2.2, 0.8 + (ri % 4) * 0.6, cz + Math.sin(subAngle) * 2.2);
+      mesh.userData = { owner: owner.name, repo };
+      const ribbon = createHollowRibbon(0.55, 0.08);
+      ribbon.visible = false;
+      mesh.add(ribbon);
+      mesh.userData.ribbon = ribbon;
+      scene.add(mesh);
+      nodes.push(mesh);
+    });
+  });
+
+  function inspect(mesh) {
+    const { owner, repo } = mesh.userData;
+    nodes.forEach(n => { n.userData.ribbon.visible = (n === mesh); });
+    const link = !repo.private ? safeUrl(repo.url) : '';
+    const desc = !repo.private && repo.description ? '<p style="margin-top:8px;opacity:.85">' + escapeHtml(repo.description) + '</p>' : '';
+    const hrefHtml = link ? '<p style="margin-top:10px"><a href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer">GitHub 열기 ↗</a></p>' : '<p style="margin-top:10px;opacity:.7">🔒 비공개 저장소 (익명 보호)</p>';
+    inspectorEl.innerHTML = '<strong>' + escapeHtml(repo.private ? '비공개 저장소' : repo.name) + '</strong><div style="font-size:12px;opacity:.7;margin-top:4px">' + escapeHtml(owner) + '</div>' + desc + hrefHtml;
+    inspectorEl.classList.add('open');
+  }
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', e => {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(nodes, false)[0];
+    if (hit) inspect(hit.object);
+  });
+
+  document.getElementById('search-input').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    nodes.forEach(n => {
+      const { repo } = n.userData;
+      const match = !q || (!repo.private && repo.name.toLowerCase().includes(q));
+      n.material.transparent = !match;
+      n.material.opacity = match ? 1 : 0.12;
+    });
+  });
+
+  document.getElementById('mood-btn').addEventListener('click', () => {
+    isNight = !isNight;
+    const bg = isNight ? 0x0f172a : 0xe2e8f0;
+    scene.background.setHex(bg);
+    scene.fog.color.setHex(bg);
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+init().catch(err => console.error('Theme init failed:', err));
+</script>
+</body>
+</html>
+`;
+}
+
+function runScaffold(args) {
+  const jsonMode = hasFlag(args, '--json');
+  const doRegister = hasFlag(args, '--register');
+  const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--title', '--subtitle', '--icon'].includes(args[i - 1])));
+  const id = (positional[0] || '').trim().toLowerCase();
+  const title = getFlag(args, '--title', id);
+  const subtitle = getFlag(args, '--subtitle', '배움과 작업의 3D 아카이브');
+  const icon = getFlag(args, '--icon', '✨');
+
+  if (!id || !/^[a-z0-9][a-z0-9-]{1,30}$/.test(id)) {
+    const msg = 'Usage: node scripts/pg.mjs scaffold <kebab-case-id> --title "<Title>" [--subtitle "<Sub>"] [--icon "✨"] [--register] [--json]';
+    if (jsonMode) process.stdout.write(JSON.stringify({ ok: false, error: msg }) + '\n');
+    else console.error(msg);
+    process.exit(1);
+  }
+
+  const entryRel = `./themes/${id}/index.html`;
+  const entryAbs = path.resolve(ROOT, entryRel);
+  if (fs.existsSync(entryAbs)) {
+    const msg = `Theme "${id}" already exists at ${entryRel}.`;
+    if (jsonMode) process.stdout.write(JSON.stringify({ ok: false, error: msg }) + '\n');
+    else console.error(`❌ ${msg}`);
+    process.exit(1);
+  }
+
+  fs.mkdirSync(path.dirname(entryAbs), { recursive: true });
+  fs.writeFileSync(entryAbs, buildScaffoldHtml({ id, title, subtitle, icon }), 'utf8');
+
+  let registered = false;
+  if (doRegister) {
+    const regPath = path.resolve(ROOT, 'registry.json');
+    const registry = readJson('registry.json');
+    if (!registry.themes.some(t => t.id === id)) {
+      registry.themes.push({
+        id,
+        title,
+        title_en: id,
+        subtitle,
+        subtitle_en: subtitle,
+        icon,
+        status: 'live',
+        category: '3D',
+        tags: ['three.js', '3d', 'interactive', 'single-file'],
+        author: 'community',
+        entry: entryRel,
+        description: `${title} — ${subtitle}`,
+        description_en: `${title} — 3D interactive portfolio theme.`
+      });
+      fs.writeFileSync(regPath, JSON.stringify(registry, null, 2) + '\n', 'utf8');
+      registered = true;
+    }
+  }
+
+  const out = {
+    ok: true,
+    id,
+    entry: entryRel,
+    registered,
+    nextSteps: [
+      `Customize the 3D scene in ${entryRel}`,
+      `Verify static contracts: node scripts/pg.mjs verify ${id} --json`,
+      `Verify runtime + privacy canary: node scripts/pg.mjs verify ${id} --runtime --snapshot`
+    ]
+  };
+  if (jsonMode) process.stdout.write(JSON.stringify(out, null, 2) + '\n');
+  else {
+    console.log(`🌱 Scaffolded Zero-Build 3D theme at ${entryRel}${registered ? ' (registered in registry.json)' : ''}`);
+    for (const s of out.nextSteps) console.log(`  - ${s}`);
+  }
+}
+
 if (cmd === 'verify') {
-  runVerify(rest);
+  const runtimeMode = hasFlag(rest, '--runtime');
+  const staticArgs = rest.filter(a => a !== '--runtime' && a !== '--snapshot');
+  runVerify(staticArgs);
+  if (runtimeMode) {
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'verify-runtime.mjs'), ...rest.filter(a => a !== '--runtime')], { stdio: 'inherit' });
+    process.exit(r.status ?? 0);
+  }
+} else if (cmd === 'scaffold') {
+  runScaffold(rest);
 } else if (cmd === 'showcase') {
   runShowcase(rest);
 } else if (cmd === 'export') {
@@ -565,7 +889,8 @@ if (cmd === 'verify') {
 } else {
   console.log(`Portfolio Gallery CLI (pg)
 Commands:
-  node scripts/pg.mjs verify [theme-id] [--json]
+  node scripts/pg.mjs verify [theme-id] [--runtime] [--snapshot] [--json]
+  node scripts/pg.mjs scaffold <theme-id> --title "<Title>" [--subtitle "<Sub>"] [--icon "✨"] [--register] [--json]
   node scripts/pg.mjs showcase add --author <id> --title <t> --theme <id> --url <https> --summary <s> [--dry-run] [--json]
   node scripts/pg.mjs export <theme-id> [--data data/portfolio.json] [--out dist/<theme-id>.html]
   node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`);
