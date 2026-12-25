@@ -422,9 +422,13 @@ function createLeafGeometry() {
     pos.setZ(i, Math.abs(x) * 0.32 - y * y * 0.12);
   }
   geo.computeVertexNormals();
-  return geo;
+  const pts = shape.getPoints(14).map(p => new THREE.Vector3(p.x, p.y, Math.abs(p.x) * 0.32 - p.y * p.y * 0.12));
+  const outlineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+  return { geo, outlineGeo };
 }
-const leafGeo = createLeafGeometry();
+const { geo: leafGeo, outlineGeo: leafOutlineGeo } = createLeafGeometry();
+const leafOutlineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.96 });
+const decoMaterials = [];
 
 const ownersSorted = [...data.owners].sort((a, b) => b.repos.length - a.repos.length);
 const maxRepos = Math.max(1, ownersSorted[0]?.repos.length || 1);
@@ -514,13 +518,18 @@ ownersSorted.forEach((owner, idx) => {
     mesh.rotation.set((rand() - 0.5) * 1.3, rand() * Math.PI * 2, (rand() - 0.5) * 1.1);
     mesh.castShadow = true;
     mesh.userData = { type: 'leaf', owner, repo };
+    const outline = new THREE.LineLoop(leafOutlineGeo, leafOutlineMat);
+    outline.scale.setScalar(1.04);
+    outline.visible = false;
+    mesh.add(outline);
     treeGroup.add(mesh);
     interactiveMeshes.push(mesh);
-    leafEntries.push({ mesh, owner, repo, baseColor, baseScale: s, baseRot: mesh.rotation.clone(), phase: rand() * Math.PI * 2 });
+    leafEntries.push({ mesh, outline, owner, repo, baseColor, baseScale: s, baseRot: mesh.rotation.clone(), phase: rand() * Math.PI * 2 });
   });
 
   const decoCount = Math.max(10, Math.round(14 + weight * 18));
   const decoMat = new THREE.MeshStandardMaterial({ color: '#9ec285', roughness: 0.85, side: THREE.DoubleSide, transparent: true, opacity: 0.62 });
+  decoMaterials.push(decoMat);
   for (let k = 0; k < decoCount; k++) {
     const anchor = subTips[k % subTips.length];
     const a1 = rand() * Math.PI * 2, a2 = (rand() - 0.5) * Math.PI, rr = 0.4 + rand() * spreadRadius * 0.8;
@@ -711,36 +720,68 @@ function showFruitInspector(ownerName, name, url, kind) {
 
 function applyVisualFilters() {
   const q = searchTerm.trim().toLowerCase();
+  const isFiltering = Boolean(fruitsOnly || q || activeOwner);
+  decoMaterials.forEach(m => { m.opacity = isFiltering ? 0.1 : 0.62; });
+  branchRecords.forEach(rec => {
+    const selected = Boolean(activeOwner && rec.owner === activeOwner);
+    rec.mesh.material.emissive.set(selected ? '#e8f5ec' : '#000000');
+    rec.mesh.material.emissiveIntensity = selected ? 0.34 : 0;
+  });
   leafEntries.forEach(entry => {
     const isMatch = q ? `${entry.owner.name}/${entry.repo.name} ${entry.repo.description || ''}`.toLowerCase().includes(q) : false;
-    const inActiveBranch = !activeOwner || entry.owner === activeOwner;
+    const isSelectedBranch = Boolean(activeOwner && entry.owner === activeOwner);
     if (fruitsOnly) {
       entry.mesh.material.color.copy(DIM_COLOR);
+      entry.mesh.material.emissive.set('#000000');
+      entry.mesh.material.emissiveIntensity = 0;
       entry.mesh.material.transparent = true;
-      entry.mesh.material.opacity = 0.24;
+      entry.mesh.material.opacity = 0.2;
       entry.mesh.scale.setScalar(entry.baseScale * 0.85);
+      entry.outline.visible = false;
     } else if (q) {
       if (isMatch) {
         entry.mesh.material.color.copy(MATCH_COLOR);
+        entry.mesh.material.emissive.set('#ffffff');
+        entry.mesh.material.emissiveIntensity = 0.12;
         entry.mesh.material.transparent = false;
         entry.mesh.material.opacity = 1;
         entry.mesh.scale.setScalar(entry.baseScale * 1.45);
+        entry.outline.visible = true;
       } else {
         entry.mesh.material.color.copy(DIM_COLOR);
+        entry.mesh.material.emissive.set('#000000');
+        entry.mesh.material.emissiveIntensity = 0;
         entry.mesh.material.transparent = true;
-        entry.mesh.material.opacity = 0.25;
+        entry.mesh.material.opacity = 0.18;
         entry.mesh.scale.setScalar(entry.baseScale * 0.82);
+        entry.outline.visible = false;
       }
-    } else if (!inActiveBranch) {
-      entry.mesh.material.color.copy(entry.baseColor).lerp(DIM_COLOR, 0.55);
-      entry.mesh.material.transparent = true;
-      entry.mesh.material.opacity = 0.35;
-      entry.mesh.scale.setScalar(entry.baseScale * 0.9);
+    } else if (activeOwner) {
+      if (isSelectedBranch) {
+        entry.mesh.material.color.copy(entry.baseColor);
+        entry.mesh.material.emissive.set('#ffffff');
+        entry.mesh.material.emissiveIntensity = 0.16;
+        entry.mesh.material.transparent = false;
+        entry.mesh.material.opacity = 1;
+        entry.mesh.scale.setScalar(entry.baseScale * 1.16);
+        entry.outline.visible = true;
+      } else {
+        entry.mesh.material.color.copy(entry.baseColor).lerp(DIM_COLOR, 0.65);
+        entry.mesh.material.emissive.set('#000000');
+        entry.mesh.material.emissiveIntensity = 0;
+        entry.mesh.material.transparent = true;
+        entry.mesh.material.opacity = 0.16;
+        entry.mesh.scale.setScalar(entry.baseScale * 0.85);
+        entry.outline.visible = false;
+      }
     } else {
       entry.mesh.material.color.copy(entry.baseColor);
+      entry.mesh.material.emissive.set('#000000');
+      entry.mesh.material.emissiveIntensity = 0;
       entry.mesh.material.transparent = false;
       entry.mesh.material.opacity = 1;
       entry.mesh.scale.setScalar(entry.baseScale);
+      entry.outline.visible = false;
     }
   });
   fruitEntries.forEach(f => {
