@@ -303,7 +303,7 @@
       tryConnected: u => `@${u} 데이터로 연결되었습니다! 아래 10가지 3D 테마를 눌러 바로 감상해 보세요.`,
       themesHeading: '테마 갤러리', filterAll: '전체', searchPlaceholder: '테마·태그 검색...',
       commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록',
-      commLead: 'Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다. 내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요!',
+      commLead: 'Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다. 내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">운영·승인 규칙</a>',
       howtoHeading: '내 GitHub으로 만들고 키워나가는 3단계',
       step1: '<strong>1. 저장소 Fork &amp; 데이터 수집</strong>학생·개발자 누구나 이 저장소를 Fork한 뒤 <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.',
       step2: '<strong>2. 10가지 3D 테마로 키우고 확장</strong>그루·숲·별자리·서재 등 10종 3D 테마로 바로 감상하고, <code translate="no">integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code translate="no">pg verify</code>로 검증합니다.',
@@ -326,7 +326,7 @@
       tryConnected: u => `Connected to @${u}! Click any of the 10 3D themes below to explore your work.`,
       themesHeading: '3D Theme Gallery', filterAll: 'All', searchPlaceholder: 'Search themes or tags...',
       commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio',
-      commLead: 'Discover real portfolios built and shared by developers and students using Portfolio Gallery. Deployed yours on GitHub Pages? Submit a PR to <code translate="no">community.json</code>!',
+      commLead: 'Discover real portfolios built and shared by developers and students using Portfolio Gallery. Deployed yours on GitHub Pages? Submit a PR to <code translate="no">community.json</code>! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">Governance &amp; Safety Rules</a>',
       howtoHeading: 'Grow Your Own Gallery in 3 Steps',
       step1: '<strong>1. Fork &amp; Collect Data</strong>Fork this repo and run <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>. Private repositories are automatically anonymized.',
       step2: '<strong>2. Explore 10 3D Themes &amp; Extend</strong>Enjoy 10 live 3D themes or ask your AI coding agent using <code translate="no">AGENTS.md</code> &amp; <code translate="no">SKILL.md</code> to build a new theme and run <code translate="no">pg verify</code>.',
@@ -592,7 +592,7 @@
     const commRes = await fetch('./community.json');
     if (commRes.ok) {
       const commData = await commRes.json();
-      communityEntries = Array.isArray(commData.entries) ? commData.entries : [];
+      communityEntries = (Array.isArray(commData.entries) ? commData.entries : []).filter(e => !e.hidden);
     }
   } catch {}
 

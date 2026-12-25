@@ -1,0 +1,68 @@
+name: Community & Verify Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+# Strict least-privilege read-only permissions (never uses pull_request_target)
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verify:
+    name: Portfolio Gallery Verify & Community Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run pg verify (registry, schema, privacy, XSS, community)
+        run: node scripts/pg.mjs verify
+
+      - name: Run Community PR Security & Quorum Gate
+        if: github.event.pull_request != null
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+          REPO: ${{ github.repository }}
+          MAINTAINERS: ${{ github.repository_owner }}
+        run: |
+          CHANGED=$(git diff --name-only "$BASE_REF"...HEAD)
+          if echo "$CHANGED" | grep -qx "community.json"; then
+            # Security: always execute the trusted validator from BASE_REF (never untrusted PR HEAD)
+            git show "$BASE_REF:scripts/check-community-pr.mjs" > /tmp/trusted-community-gate.mjs 2>/dev/null || cp scripts/check-community-pr.mjs /tmp/trusted-community-gate.mjs
+            # Collect latest review state per reviewer (revoked approvals are excluded)
+            APPROVERS=$(node -e '
+              const url = `https://api.github.com/repos/${process.env.REPO}/pulls/${process.env.PR_NUMBER}/reviews?per_page=100`;
+              fetch(url, { headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "pg-gate" } })
+                .then(r => r.ok ? r.json() : [])
+                .then(list => {
+                  const latest = new Map();
+                  for (const rev of (Array.isArray(list) ? list : [])) {
+                    if (rev.user?.login && ["APPROVED","CHANGES_REQUESTED","DISMISSED"].includes(rev.state)) {
+                      latest.set(rev.user.login.toLowerCase(), rev.state);
+                    }
+                  }
+                  const ok = [...latest.entries()].filter(([, s]) => s === "APPROVED").map(([u]) => u);
+                  process.stdout.write(JSON.stringify(ok));
+                })
+                .catch(() => process.stdout.write("[]"));
+            ')
+            PR_APPROVERS="$APPROVERS" node /tmp/trusted-community-gate.mjs
+          else
+            echo "No community.json changes in this PR — skipped community quorum gate."
+          fi

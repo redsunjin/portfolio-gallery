@@ -1,0 +1,49 @@
+name: Weekly Community Link Health Check
+
+on:
+  schedule:
+    - cron: '0 3 * * 0' # Every Sunday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-check:
+    name: Check Community Portfolio Links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify live reachability of community.json entries
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync("community.json", "utf8"));
+            const entries = (data.entries || []).filter(e => !e.hidden);
+            (async () => {
+              const rows = ["### 🩺 Weekly Community Link Health Check", "", "| ID | Author | URL | Status |", "| :--- | :--- | :--- | :---: |"];
+              let failed = 0;
+              for (const e of entries) {
+                try {
+                  const r = await fetch(e.url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(8000) });
+                  const ok = r.ok && /^https:\/\//i.test(r.url || e.url);
+                  if (!ok) failed++;
+                  rows.push(`| ${e.id} | @${e.author} | ${e.url} | ${ok ? "✅ " + r.status : "❌ " + r.status} |`);
+                } catch (err) {
+                  failed++;
+                  rows.push(`| ${e.id} | @${e.author} | ${e.url} | ❌ Error |`);
+                }
+              }
+              const report = rows.join("\n");
+              console.log(report);
+              if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n");
+              if (failed > 0) process.exit(1);
+            })();
+          '

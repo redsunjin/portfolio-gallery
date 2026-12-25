@@ -103,8 +103,11 @@ function runVerify(targetThemeId) {
         for (const entry of comm.entries) {
           if (!entry.id || !entry.title || !entry.author || !entry.theme || !entry.url) {
             errors.push(`community.json: entry "${entry.id || '?'}" is missing required fields (id, title, author, theme, url).`);
-          } else if (!/^https?:\/\//i.test(entry.url)) {
-            errors.push(`community.json: entry "${entry.id}" url must start with http:// or https://.`);
+          } else if (!/^https:\/\//i.test(entry.url)) {
+            errors.push(`community.json: entry "${entry.id}" url must use https://.`);
+          }
+          if (entry.hidden !== undefined && typeof entry.hidden !== 'boolean') {
+            errors.push(`community.json: entry "${entry.id}" hidden field must be a boolean.`);
           }
         }
       }
