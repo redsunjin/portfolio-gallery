@@ -598,8 +598,7 @@
             <a class="btn" href="${escapeHtml(t.entry)}?${langParam}">${escapeHtml(T().officialDemo)}</a>`;
         } else {
           actionsHtml = `
-            <a class="btn primary" href="${escapeHtml(t.entry)}?${langParam}">${escapeHtml(T().openTheme(locThemeTitle(t)))}</a>
-            <a class="btn" href="${escapeHtml(t.entry)}?data=../../data/portfolio.example.json&${langParam}">${escapeHtml(T().miniSample)}</a>`;
+            <a class="btn primary" href="${escapeHtml(t.entry)}?${langParam}">${escapeHtml(T().openTheme(locThemeTitle(t)))}</a>`;
         }
       } else if (t.entry && /^https?:\/\//i.test(t.entry)) {
         actionsHtml = `<a class="btn" href="${escapeHtml(safeHttpUrl(t.entry))}" target="_blank" rel="noopener noreferrer">Demo ↗</a>`;
