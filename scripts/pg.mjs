@@ -886,6 +886,9 @@ if (cmd === 'verify') {
 } else if (cmd === 'fetch') {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'fetch-github.mjs'), ...rest], { stdio: 'inherit' });
   process.exit(r.status ?? 0);
+} else if (cmd === 'mcp') {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'pg-mcp.mjs'), ...rest], { stdio: 'inherit' });
+  process.exit(r.status ?? 0);
 } else {
   console.log(`Portfolio Gallery CLI (pg)
 Commands:
@@ -893,5 +896,6 @@ Commands:
   node scripts/pg.mjs scaffold <theme-id> --title "<Title>" [--subtitle "<Sub>"] [--icon "✨"] [--register] [--json]
   node scripts/pg.mjs showcase add --author <id> --title <t> --theme <id> --url <https> --summary <s> [--dry-run] [--json]
   node scripts/pg.mjs export <theme-id> [--data data/portfolio.json] [--out dist/<theme-id>.html]
-  node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`);
+  node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]
+  node scripts/pg.mjs mcp`);
 }

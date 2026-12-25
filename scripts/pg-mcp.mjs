@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+/**
+ * Portfolio Gallery — Zero-Dependency Local MCP Server (stdio JSON-RPC 2.0)
+ *
+ * Exposes Portfolio Gallery CLI workflows as Model Context Protocol (MCP) tools
+ * for Claude Desktop, Cursor, Antigravity, and other MCP-compatible AI clients.
+ *
+ * Run:
+ *   node scripts/pg-mcp.mjs
+ *   (or: node scripts/pg.mjs mcp)
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const PG_CLI = path.join(__dirname, 'pg.mjs');
+
+const SERVER_INFO = {
+  name: 'portfolio-gallery',
+  version: '1.0.0'
+};
+
+const TOOLS = [
+  {
+    name: 'pg_list_themes',
+    description: 'List all live 3D portfolio themes from registry.json with their IDs, titles, and entry paths.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false }
+  },
+  {
+    name: 'pg_verify',
+    description: 'Run Portfolio Gallery static verification (registry, schema, privacy leaks, XSS, showcase) and return structured JSON with fixHints.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        themeId: { type: 'string', description: 'Optional specific theme ID to verify.' }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'pg_showcase_add',
+    description: 'Safely validate and add a live portfolio link entry to showcase.json (Community Showcase). Never commits personal data/portfolio.json.',
+    inputSchema: {
+      type: 'object',
+      required: ['author', 'title', 'theme', 'url', 'summary'],
+      properties: {
+        author: { type: 'string', description: 'GitHub username of the portfolio owner.' },
+        title: { type: 'string', description: 'Concise portfolio title.' },
+        theme: { type: 'string', description: 'Live theme ID from registry.json (e.g. tree-3d).' },
+        url: { type: 'string', description: 'Public https:// URL of the live portfolio.' },
+        summary: { type: 'string', description: 'Short one-line summary.' },
+        date: { type: 'string', description: 'Optional YYYY-MM-DD date (defaults to today).' },
+        role: { type: 'string', description: 'Optional role badge.' },
+        tags: { type: 'string', description: 'Optional comma-separated tags.' },
+        dryRun: { type: 'boolean', description: 'Validate without writing to showcase.json.' }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'pg_scaffold_theme',
+    description: 'Scaffold a new contract-compliant Zero-Build 3D theme at themes/<id>/index.html.',
+    inputSchema: {
+      type: 'object',
+      required: ['id', 'title'],
+      properties: {
+        id: { type: 'string', description: 'kebab-case theme ID (e.g. space-station).' },
+        title: { type: 'string', description: 'Short theme title.' },
+        subtitle: { type: 'string', description: 'Growth-focused subtitle.' },
+        icon: { type: 'string', description: 'Emoji icon.' },
+        register: { type: 'boolean', description: 'Also register as live in registry.json.' }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'pg_export_standalone',
+    description: 'Export a theme + portfolio.json into a single zero-build standalone HTML file ready for GitHub Pages.',
+    inputSchema: {
+      type: 'object',
+      required: ['themeId'],
+      properties: {
+        themeId: { type: 'string', description: 'Live theme ID (e.g. tree-3d).' },
+        data: { type: 'string', description: 'Relative path to portfolio JSON (default: data/portfolio.json).' },
+        out: { type: 'string', description: 'Output HTML path (default: dist/<themeId>.html).' }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'pg_fetch_github',
+    description: 'Fetch a GitHub user (and optional orgs) repositories into portfolio.json with automatic private-repo anonymization.',
+    inputSchema: {
+      type: 'object',
+      required: ['user'],
+      properties: {
+        user: { type: 'string', description: 'GitHub username.' },
+        orgs: { type: 'string', description: 'Optional comma-separated organization names.' },
+        out: { type: 'string', description: 'Output path (default: data/portfolio.json).' }
+      },
+      additionalProperties: false
+    }
+  }
+];
+
+function runPg(args) {
+  const r = spawnSync(process.execPath, [PG_CLI, ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  return {
+    ok: r.status === 0,
+    stdout: (r.stdout || '').trim(),
+    stderr: (r.stderr || '').trim()
+  };
+}
+
+function handleToolCall(name, args = {}) {
+  if (name === 'pg_list_themes') {
+    const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'registry.json'), 'utf8'));
+    const live = (reg.themes || []).filter(t => t.status === 'live').map(t => ({
+      id: t.id, title: t.title, title_en: t.title_en, category: t.category, entry: t.entry
+    }));
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, count: live.length, themes: live }, null, 2) }] };
+  }
+
+  if (name === 'pg_verify') {
+    const cliArgs = ['verify', '--json'];
+    if (args.themeId) cliArgs.splice(1, 0, String(args.themeId));
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr || '{"ok":false}' }]
+    };
+  }
+
+  if (name === 'pg_showcase_add') {
+    const cliArgs = [
+      'showcase', 'add',
+      '--author', String(args.author || ''),
+      '--title', String(args.title || ''),
+      '--theme', String(args.theme || ''),
+      '--url', String(args.url || ''),
+      '--summary', String(args.summary || ''),
+      '--json'
+    ];
+    if (args.date) cliArgs.push('--date', String(args.date));
+    if (args.role) cliArgs.push('--role', String(args.role));
+    if (args.tags) cliArgs.push('--tags', String(args.tags));
+    if (args.dryRun) cliArgs.push('--dry-run');
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr || '{"ok":false}' }]
+    };
+  }
+
+  if (name === 'pg_scaffold_theme') {
+    const cliArgs = ['scaffold', String(args.id || ''), '--title', String(args.title || ''), '--json'];
+    if (args.subtitle) cliArgs.push('--subtitle', String(args.subtitle));
+    if (args.icon) cliArgs.push('--icon', String(args.icon));
+    if (args.register) cliArgs.push('--register');
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr || '{"ok":false}' }]
+    };
+  }
+
+  if (name === 'pg_export_standalone') {
+    const cliArgs = ['export', String(args.themeId || '')];
+    if (args.data) cliArgs.push('--data', String(args.data));
+    if (args.out) cliArgs.push('--out', String(args.out));
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr }]
+    };
+  }
+
+  if (name === 'pg_fetch_github') {
+    const cliArgs = ['fetch', '--user', String(args.user || '')];
+    if (args.orgs) cliArgs.push('--orgs', String(args.orgs));
+    if (args.out) cliArgs.push('--out', String(args.out));
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr }]
+    };
+  }
+
+  return {
+    isError: true,
+    content: [{ type: 'text', text: `Unknown tool: ${name}` }]
+  };
+}
+
+function send(msg) {
+  process.stdout.write(JSON.stringify(msg) + '\n');
+}
+
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+rl.on('line', line => {
+  const trimmed = line.trim();
+  if (!trimmed) return;
+  let req;
+  try {
+    req = JSON.parse(trimmed);
+  } catch {
+    return;
+  }
+
+  const { id, method, params } = req;
+  if (method === 'initialize') {
+    send({
+      jsonrpc: '2.0',
+      id,
+      result: {
+        protocolVersion: '2024-11-05',
+        capabilities: { tools: {} },
+        serverInfo: SERVER_INFO
+      }
+    });
+  } else if (method === 'notifications/initialized') {
+    // No response required for notifications
+  } else if (method === 'tools/list') {
+    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+  } else if (method === 'tools/call') {
+    const result = handleToolCall(params?.name, params?.arguments);
+    send({ jsonrpc: '2.0', id, result });
+  } else if (id !== undefined) {
+    send({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } });
+  }
+});
