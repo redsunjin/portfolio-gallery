@@ -8,6 +8,8 @@
  *   node scripts/pg.mjs showcase add --author <id> --title <t> --theme <id> --url <https> --summary <s> [--dry-run] [--json]
  *   node scripts/pg.mjs export <theme-id> [--data data/portfolio.json] [--out dist/<theme-id>.html]
  *   node scripts/pg.mjs fetch --user <id> [--orgs org1,org2]
+ *   node scripts/pg.mjs add-item --url <https> [--group <name>] [--kind <kind>] [--tools "Gemini,Veo"] [--data <path>]
+ *   node scripts/pg.mjs sync --config <sources.json> [--out <portfolio.json>] [--skip-network]
  */
 
 import fs from 'node:fs';
@@ -113,7 +115,7 @@ function verifyDataFile(relPath, checks) {
       continue;
     }
     for (const repo of owner.repos) {
-      if (repo.private && (repo.url || repo.description)) {
+      if (repo.private && (repo.url || repo.description || repo.thumbnail || repo.embedUrl)) {
         privLeaks++;
       }
     }
@@ -277,6 +279,9 @@ function runVerify(args) {
 
   verifyDataFile('data/portfolio.json', checks);
   verifyDataFile('data/portfolio.example.json', checks);
+  if (fs.existsSync(path.resolve(ROOT, 'data/portfolio.multimodal.example.json'))) {
+    verifyDataFile('data/portfolio.multimodal.example.json', checks);
+  }
 
   // Verify showcase.json community registry if present
   const showcasePath = path.resolve(ROOT, 'showcase.json');
@@ -886,6 +891,9 @@ if (cmd === 'verify') {
 } else if (cmd === 'fetch') {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'fetch-github.mjs'), ...rest], { stdio: 'inherit' });
   process.exit(r.status ?? 0);
+} else if (cmd === 'add-item' || cmd === 'sync') {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'sync-sources.mjs'), cmd, ...rest], { stdio: 'inherit' });
+  process.exit(r.status ?? 0);
 } else if (cmd === 'mcp') {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'pg-mcp.mjs'), ...rest], { stdio: 'inherit' });
   process.exit(r.status ?? 0);
@@ -897,5 +905,7 @@ Commands:
   node scripts/pg.mjs showcase add --author <id> --title <t> --theme <id> --url <https> --summary <s> [--dry-run] [--json]
   node scripts/pg.mjs export <theme-id> [--data data/portfolio.json] [--out dist/<theme-id>.html]
   node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]
+  node scripts/pg.mjs add-item --url <https> [--group <name>] [--kind video|artifact|image|audio|article|prompt|agent|code] [--tools "Gemini,Veo"] [--data <path>]
+  node scripts/pg.mjs sync --config <sources.json> [--out dist/portfolio.json] [--skip-network]
   node scripts/pg.mjs mcp`);
 }

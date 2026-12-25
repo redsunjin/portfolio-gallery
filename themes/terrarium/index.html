@@ -112,6 +112,26 @@
   .inspector .repo-item:hover { border-color: var(--accent); }
   .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
   .inspector .repo-item.is-gold { background: rgba(235, 162, 48, 0.16); }
+  .inspector .media-preview {
+    position: relative; margin-top: 10px; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--edge); background: #0f1712; aspect-ratio: 16 / 9;
+  }
+  .inspector .media-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .inspector .media-preview iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .inspector .media-play {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0; cursor: pointer;
+    background: rgba(10, 18, 14, 0.36); color: #fff; font: inherit; display: flex; align-items: center; justify-content: center;
+  }
+  .inspector .media-play:hover { background: rgba(10, 18, 14, 0.56); }
+  .inspector .media-play-icon {
+    width: 42px; height: 42px; border-radius: 50%; background: rgba(220, 38, 38, 0.92);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px; padding-left: 3px;
+  }
+  .inspector .tool-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+  .inspector .tool-chip {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: rgba(120, 160, 130, 0.14); border: 1px solid var(--edge); color: var(--ink);
+  }
 
   .tooltip {
     position: fixed; z-index: 20; pointer-events: none; background: var(--bg-ui-solid); color: var(--ink);
@@ -594,9 +614,11 @@ function selectZone(ownerName) {
     html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>🌼 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
   });
   repos.forEach((repo, i) => {
+    const km = KIND_META[repo.kind] || KIND_META.code;
     const label = repo.private ? '비공개 수정 (익명)' : repo.name;
-    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
-    html += `<li><button class="repo-item" data-p-idx="${i}" type="button"><span>${repo.private ? '🔮' : '🪴'} ${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+    const icon = repo.private ? '🔮' : (repo.kind && repo.kind !== 'code' ? km.icon : '🪴');
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : (repo.kind && repo.kind !== 'code' ? km.label : '공개');
+    html += `<li><button class="repo-item" data-p-idx="${i}" type="button"><span>${icon} ${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
   });
   html += '</ul>';
   inspBody.innerHTML = html;
@@ -604,6 +626,86 @@ function selectZone(ownerName) {
 
   inspBody.querySelectorAll('[data-r-idx]').forEach(btn => btn.addEventListener('click', () => openFlower(rec.owner, rec.releases[Number(btn.dataset.rIdx)])));
   inspBody.querySelectorAll('[data-p-idx]').forEach(btn => btn.addEventListener('click', () => openPlant(rec.owner, repos[Number(btn.dataset.pIdx)])));
+}
+
+const KIND_META = {
+  code: { icon: '💻', label: '코드', cta: 'GitHub 저장소 열기 ↗' },
+  video: { icon: '🎬', label: '영상', cta: 'YouTube에서 보기 ↗' },
+  artifact: { icon: '✨', label: '아티팩트', cta: '아티팩트 열기 ↗' },
+  image: { icon: '🎨', label: '이미지', cta: '작품 보기 ↗' },
+  audio: { icon: '🎵', label: '사운드', cta: '사운드 듣기 ↗' },
+  article: { icon: '📝', label: '글', cta: '글 읽기 ↗' },
+  prompt: { icon: '💬', label: '프롬프트', cta: '프롬프트 보기 ↗' },
+  agent: { icon: '🤖', label: '에이전트', cta: '에이전트 보기 ↗' }
+};
+
+function safeMediaUrl(raw) {
+  return typeof raw === 'string' && /^https?:\/\//i.test(raw.trim()) ? raw.trim() : '';
+}
+
+function extractYouTubeId(raw) {
+  try {
+    const u = new URL(raw);
+    const h = u.hostname.toLowerCase().replace(/^www\./, '');
+    if (h === 'youtu.be') {
+      const id = u.pathname.replace(/^\/+/, '').split('/')[0];
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+    }
+    if (h === 'youtube.com' || h === 'm.youtube.com' || h === 'music.youtube.com') {
+      const v = u.searchParams.get('v');
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+      const m = u.pathname.match(/^\/(shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
+      if (m) return m[2];
+    }
+  } catch {}
+  return '';
+}
+
+function mountRichPreview(repo, mountEl) {
+  if (!mountEl || repo.private) return;
+  const safeUrl = safeMediaUrl(repo.url);
+  const ytId = safeUrl ? extractYouTubeId(safeUrl) : '';
+  const thumbUrl = safeMediaUrl(repo.thumbnail) || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
+  if (thumbUrl || ytId) {
+    const box = document.createElement('div');
+    box.className = 'media-preview';
+    if (thumbUrl) {
+      const img = document.createElement('img');
+      img.src = thumbUrl;
+      img.alt = repo.name || '미리보기';
+      img.loading = 'lazy';
+      box.appendChild(img);
+    }
+    if (ytId) {
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'media-play';
+      playBtn.setAttribute('aria-label', 'YouTube 영상 재생');
+      playBtn.innerHTML = '<span class="media-play-icon">▶</span>';
+      playBtn.addEventListener('click', () => {
+        box.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
+        iframe.title = repo.name || 'YouTube Video';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        box.appendChild(iframe);
+      });
+      box.appendChild(playBtn);
+    }
+    mountEl.appendChild(box);
+  }
+  if (Array.isArray(repo.tools) && repo.tools.length > 0) {
+    const row = document.createElement('div');
+    row.className = 'tool-chips';
+    repo.tools.forEach(t => {
+      const chip = document.createElement('span');
+      chip.className = 'tool-chip';
+      chip.textContent = String(t);
+      row.appendChild(chip);
+    });
+    mountEl.appendChild(row);
+  }
 }
 
 function openPlant(owner, repo) {
@@ -615,13 +717,17 @@ function openPlant(owner, repo) {
       <button class="sub-btn" id="back-zone" type="button">← ${escapeHtml(owner.name)} 존 보기</button>
     `;
   } else {
-    inspTitle.textContent = `🪴 ${repo.name}`;
+    const km = KIND_META[repo.kind] || KIND_META.code;
+    const safeUrl = safeMediaUrl(repo.url);
+    inspTitle.textContent = `${repo.kind && repo.kind !== 'code' ? km.icon : '🪴'} ${repo.name}`;
     inspBody.innerHTML = `
-      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
-      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
-      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : `${km.icon} ${km.label}`}</span></div>
+      <div id="rich-preview-slot"></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 기록입니다.')}</p>
+      ${safeUrl ? `<a class="open-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${km.cta}</a>` : ''}
       <div><button class="sub-btn" id="back-zone" type="button">← ${escapeHtml(owner.name)} 존 보기</button></div>
     `;
+    mountRichPreview(repo, document.getElementById('rich-preview-slot'));
   }
   inspector.hidden = false;
   document.getElementById('back-zone')?.addEventListener('click', () => selectZone(owner.name));

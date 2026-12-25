@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "AI 크리에이터의 숲",
+    "subtitle": "코드 · 영상 · 아티팩트 · 사운드 창작 아카이브",
+    "eyebrow": "PORTFOLIO GALLERY · MULTIMODAL DEMO",
+    "author": "ai-creator-demo",
+    "date": "2026-12-25",
+    "notice": "비공개 작업과 미공개 초안은 익명 노드로만 표시되며 이름·설명·링크·썸네일을 공개하지 않습니다."
+  },
+  "owners": [
+    {
+      "name": "AI 영상 · YouTube",
+      "description": "생성형 AI 영상과 3D 쇼릴, 제작기 아카이브",
+      "repos": [
+        {
+          "name": "Big Buck Bunny — 3D 오픈 애니메이션 쇼케이스",
+          "kind": "video",
+          "private": false,
+          "description": "YouTube 썸네일과 클릭 즉시 재생되는 인스펙터 임베드 플레이어 시연용 영상",
+          "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+          "thumbnail": "https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg",
+          "tools": ["Blender", "YouTube", "AI Upscale"],
+          "date": "2026-11-18"
+        },
+        {
+          "name": "생성형 AI 단편: 새벽의 온실",
+          "kind": "video",
+          "private": false,
+          "description": "프롬프트 스토리보드에서 영상·내레이션까지 원스톱으로 제작한 90초 쇼트필름",
+          "url": "https://www.youtube.com/watch?v=YE7VzlLtp-4",
+          "thumbnail": "https://i.ytimg.com/vi/YE7VzlLtp-4/hqdefault.jpg",
+          "tools": ["Veo", "Gemini", "Suno"],
+          "date": "2026-12-04"
+        },
+        {
+          "name": "비공개 영상 초안 1",
+          "kind": "video",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "AI 아티팩트 · 인터랙티브",
+      "description": "단일 HTML 아티팩트, 웹 3D 실험, 인터랙티브 도구 모음",
+      "repos": [
+        {
+          "name": "그루 3D 포트폴리오 아티팩트",
+          "kind": "artifact",
+          "private": false,
+          "description": "빌드 없이 단일 HTML로 동작하는 Three.js 인터랙티브 나무 시각화",
+          "url": "https://redsunjin.github.io/portfolio-gallery/themes/tree-3d/",
+          "thumbnail": "https://redsunjin.github.io/portfolio-gallery/assets/og-banner.png",
+          "tools": ["Gemini", "Three.js", "Single-File HTML"],
+          "date": "2026-12-10"
+        },
+        {
+          "name": "프롬프트 기반 웹 신디사이저",
+          "kind": "artifact",
+          "private": false,
+          "description": "Web Audio API와 캔버스로 만든 브라우저 즉흥 연주 아티팩트",
+          "url": "https://redsunjin.github.io/portfolio-gallery/themes/vinyl-shop/",
+          "tools": ["Claude Artifacts", "Web Audio API"],
+          "date": "2026-12-15"
+        },
+        {
+          "name": "AI 에이전트 워크플로우 스킬셋",
+          "kind": "agent",
+          "private": false,
+          "description": "코드 검증·배포·콘텐츠 수집을 자동화하는 에이전트 스킬 모음",
+          "url": "https://github.com/redsunjin/portfolio-gallery",
+          "tools": ["MCP", "Agent Skills", "Node.js"],
+          "date": "2026-12-20"
+        },
+        {
+          "name": "비공개 아티팩트 1",
+          "kind": "artifact",
+          "private": true
+        }
+      ]
+    },
+    {
+      "name": "사운드 · 비주얼 아트",
+      "description": "AI 작곡 트랙, 컨셉 아트, 일러스트 시리즈",
+      "repos": [
+        {
+          "name": "Lo-Fi Greenhouse (AI Ambient EP)",
+          "kind": "audio",
+          "private": false,
+          "description": "코딩과 독서를 위해 생성·마스터링한 4트랙 앰비언트 사운드스케이프",
+          "url": "https://redsunjin.github.io/portfolio-gallery/themes/vinyl-shop/",
+          "tools": ["Suno", "Audacity"],
+          "date": "2026-11-29"
+        },
+        {
+          "name": "사이버 보태니컬 컨셉 아트북",
+          "kind": "image",
+          "private": false,
+          "description": "빛나는 유리 온실과 기계 식물을 주제로 한 12점의 디지털 일러스트",
+          "url": "https://redsunjin.github.io/portfolio-gallery/themes/museum/",
+          "thumbnail": "https://redsunjin.github.io/portfolio-gallery/assets/og-banner.png",
+          "tools": ["Nano Banana", "Imagen"],
+          "date": "2026-12-02"
+        },
+        {
+          "name": "AI 크리에이터 워크플로우 노트",
+          "kind": "article",
+          "private": false,
+          "description": "아이디어 발상부터 영상·아티팩트 배포까지의 실전 제작 가이드",
+          "url": "https://github.com/redsunjin/portfolio-gallery#readme",
+          "tools": ["Markdown", "Obsidian"],
+          "date": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "name": "오픈소스 · 코드",
+      "description": "GitHub 공개 저장소와 창작 자동화 도구",
+      "repos": [
+        {
+          "name": "portfolio-gallery",
+          "kind": "code",
+          "private": false,
+          "description": "GitHub과 AI 창작물을 10가지 3D 테마로 시각화하는 오픈소스 갤러리",
+          "url": "https://github.com/redsunjin/portfolio-gallery",
+          "tools": ["Three.js", "Node.js", "Zero-Build"],
+          "date": "2026-12-25"
+        },
+        {
+          "name": "비공개 저장소 1",
+          "kind": "code",
+          "private": true
+        },
+        {
+          "name": "비공개 저장소 2",
+          "kind": "code",
+          "private": true
+        }
+      ]
+    }
+  ],
+  "releases": {
+    "ai 영상 · youtube": [
+      { "name": "2026 AI 쇼트필름 대표작", "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "kind": "대표 영상" }
+    ],
+    "ai 아티팩트 · 인터랙티브": [
+      { "name": "Portfolio Gallery Live", "url": "https://redsunjin.github.io/portfolio-gallery/", "kind": "라이브 웹앱" }
+    ]
+  }
+}

@@ -259,6 +259,13 @@
       <button class="btn" type="button" id="gh-reset-btn" hidden data-i18n="tryReset">공식 데모로 돌아가기</button>
       <p class="try-hint" id="try-hint">로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.</p>
     </form>
+    <div class="try-bar" style="margin-top:8px;padding:10px 14px;" id="multimodal-bar">
+      <strong style="font-size:13px;" data-i18n="mmLabel">🎬 AI 창작물 멀티모달 데모</strong>
+      <span style="font-size:12.5px;color:var(--muted);" data-i18n="mmDesc">YouTube 영상 · AI 아티팩트 · 사운드 · 코드를 한 번에:</span>
+      <a class="btn" style="padding:5px 11px;font-size:12.5px;" href="./themes/tree-3d/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmTree">🌳 그루로 보기 ↗</a>
+      <a class="btn" style="padding:5px 11px;font-size:12.5px;" href="./themes/museum/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmMuseum">🏛️ 미술관으로 보기 ↗</a>
+      <a class="btn" style="padding:5px 11px;font-size:12.5px;" href="./themes/vinyl-shop/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmVinyl">💿 레코드 샵으로 보기 ↗</a>
+    </div>
   </header>
 
   <div class="toolbar" id="themes">
@@ -307,6 +314,10 @@
       <div class="step" id="step-3">
         <strong>3. Clone + 단일 HTML 내보내기 (export)</strong>
         기존 블로그·프로필 레포에 파일 1장만 얹고 싶다면 <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML을 추출해 배포하세요.
+      </div>
+      <div class="step" id="step-4">
+        <strong>4. YouTube · AI 아티팩트 · RSS 추가</strong>
+        GitHub 외 온라인 창작물도 <code translate="no">node scripts/pg.mjs add-item --url &lt;https&gt;</code> 또는 <code translate="no">node scripts/pg.mjs sync --config data/sources.example.json</code>으로 자동 수집·병합할 수 있습니다.
       </div>
     </div>
   </section>
@@ -368,6 +379,8 @@
       tryLabel: '내 GitHub으로 바로 체험', tryPlaceholder: 'GitHub 아이디 입력 (예: octocat)', tryBtn: '내 작업으로 보기', tryLoading: '불러오는 중...', tryReset: '공식 데모로 돌아가기',
       tryHint: '로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.',
       tryConnected: u => `@${u} 데이터로 연결되었습니다! 아래 10가지 3D 테마를 눌러 바로 감상해 보세요.`,
+      mmLabel: '🎬 AI 창작물 멀티모달 데모', mmDesc: 'YouTube 영상 · AI 아티팩트 · 사운드 · 코드를 한 번에:',
+      mmTree: '🌳 그루로 보기 ↗', mmMuseum: '🏛️ 미술관으로 보기 ↗', mmVinyl: '💿 레코드 샵으로 보기 ↗',
       mosaicHint: '✨ 클릭하면 해당 3D 샘플 월드로 바로 이동합니다 (10종 Live)',
       themesHeading: '테마 갤러리', filterAll: '전체', searchPlaceholder: '테마·태그 검색...',
       commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록 (PR)',
@@ -377,6 +390,7 @@
       step1: '<strong>1. Use this template (추천)</strong>클릭 한 번으로 과거 커밋 없는 깨끗한 내 새 레포를 생성한 뒤, <code translate="no">data/portfolio.json</code>을 교체하고 GitHub Pages를 켜면 바로 완성됩니다.',
       step2: '<strong>2. Fork (+ Sync fork)</strong>원본 레포에 새로운 3D 테마가 추가될 때마다 <code translate="no">Sync fork</code>로 계속 업데이트를 받고 싶을 때 선택하세요.',
       step3: '<strong>3. Clone + 단일 HTML 내보내기 (export)</strong>기존 블로그·프로필 레포에 파일 1장만 얹고 싶다면 <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML을 추출해 배포하세요.',
+      step4: '<strong>4. YouTube · AI 아티팩트 · RSS 추가</strong>GitHub 외 온라인 창작물도 <code translate="no">node scripts/pg.mjs add-item --url &lt;https&gt;</code> 또는 <code translate="no">node scripts/pg.mjs sync --config data/sources.example.json</code>으로 자동 수집·병합할 수 있습니다.',
       dialogTitle: '🌍 커뮤니티 쇼케이스에 내 포트폴리오 등록',
       dialogDesc: '개인 데이터 파일(<code translate="no">data/portfolio.json</code>)이 아니라 완성된 사이트 링크 1건만 <code translate="no">showcase.json</code>에 추가해 PR로 등록해 주세요.',
       fieldAuthor: 'GitHub 아이디', fieldTheme: '사용한 테마', fieldTitle: '포트폴리오 제목', fieldUrl: '배포된 포트폴리오 URL (GitHub Pages 등)', fieldDesc: '한 줄 소개',
@@ -393,6 +407,8 @@
       tryLabel: 'Try Live with GitHub ID', tryPlaceholder: 'Enter GitHub username (e.g. octocat)', tryBtn: 'Preview My Work', tryLoading: 'Loading...', tryReset: 'Back to Official Demo',
       tryHint: 'Instantly visualizes public repositories grouped by language across all 10 3D themes — no login or backend required.',
       tryConnected: u => `Connected to @${u}! Click any of the 10 3D themes below to explore your work.`,
+      mmLabel: '🎬 AI Multimodal Creation Demo', mmDesc: 'YouTube videos, AI artifacts, audio & code together:',
+      mmTree: '🌳 Open in Tree ↗', mmMuseum: '🏛️ Open in Museum ↗', mmVinyl: '💿 Open in Vinyl Shop ↗',
       mosaicHint: '✨ Click any 3D preview tile to jump straight into that interactive world (10 Live)',
       themesHeading: '3D Theme Gallery', filterAll: 'All', searchPlaceholder: 'Search themes or tags...',
       commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio (PR)',
@@ -402,6 +418,7 @@
       step1: '<strong>1. Use this template (Recommended)</strong>Create a clean repo with no prior commit history in one click, replace <code translate="no">data/portfolio.json</code>, and enable GitHub Pages.',
       step2: '<strong>2. Fork (+ Sync fork)</strong>Choose Fork if you want to pull newly added 3D themes from upstream via <code translate="no">Sync fork</code> anytime.',
       step3: '<strong>3. Clone + Single-HTML Export</strong>Want just one HTML file inside an existing blog or profile repo? Run <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code> and deploy it anywhere.',
+      step4: '<strong>4. Add YouTube, AI Artifacts &amp; RSS</strong>Collect non-GitHub creations via <code translate="no">node scripts/pg.mjs add-item --url &lt;https&gt;</code> or merge multi-source feeds with <code translate="no">node scripts/pg.mjs sync --config data/sources.example.json</code>.',
       dialogTitle: '🌍 Submit Your Portfolio to Community Showcase',
       dialogDesc: 'Never PR personal <code translate="no">data/portfolio.json</code> upstream — copy the single link entry below into <code translate="no">showcase.json</code> and open a PR.',
       fieldAuthor: 'GitHub Username', fieldTheme: 'Theme Used', fieldTitle: 'Portfolio Title', fieldUrl: 'Live Portfolio URL (GitHub Pages, etc.)', fieldDesc: 'Short Description',
@@ -844,6 +861,7 @@
     document.getElementById('step-1').innerHTML = t.step1;
     document.getElementById('step-2').innerHTML = t.step2;
     document.getElementById('step-3').innerHTML = t.step3;
+    document.getElementById('step-4').innerHTML = t.step4;
     document.getElementById('submit-dialog-title').textContent = t.dialogTitle;
     document.getElementById('submit-dialog-desc').innerHTML = t.dialogDesc;
     ghInput.placeholder = t.tryPlaceholder;
