@@ -75,17 +75,19 @@ node scripts/pg.mjs export tree-3d --out dist/index.html
 
 ---
 
-## AI 에이전트 스킬 사용법 (Antigravity · Claude Code · Codex · Cursor)
+## AI 에이전트 & MCP 활용법 (Antigravity · Claude Code · Codex · Cursor)
 
-이 저장소에는 AI 코딩 에이전트가 프로젝트 규칙을 즉시 이해하고 새 테마를 제작할 수 있도록 3가지 진입점이 준비되어 있습니다.
+이 저장소는 AI 코딩 에이전트가 규칙을 읽고 → 안전하게 생성·등록하고 → 스스로 검증·수정할 수 있도록 **5계층 Agent-Native 구조**로 설계되었습니다.
 
-1. **[AGENTS.md](./AGENTS.md)** — 저장소 구조, `pg verify` 필수 계약, 프라이버시 규칙, 작업 워크플로우
-2. **[integrations/skills/portfolio-gallery/SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)** — 에이전트 스킬 규격 (Native / Guided / Showcase 모드)
-3. **[llms.txt](./llms.txt)** — LLM·웹 크롤러용 초경량 프로젝트 인덱스
+1. **멀티 에이전트 진입점**: [AGENTS.md](./AGENTS.md), [CLAUDE.md](./CLAUDE.md), [llms.txt](./llms.txt), [llms-full.txt](./llms-full.txt), [SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)
+2. **실수 방지 CLI & 출발 키트**: `pg showcase add` (커뮤니티 안전 등록) · `pg scaffold <id>` (6대 계약 내장 3D 테마 뼈대 생성)
+3. **자가수정 정적 검증**: `node scripts/pg.mjs verify --json` — 실패 항목별 `fixHint`를 JSON으로 반환해 AI 자동 수정 루프 지원
+4. **동적 런타임 & 프라이버시 카나리 검증**: `node scripts/pg.mjs verify [theme-id] --runtime [--snapshot]` — 헤드리스 브라우저로 렌더링·에러 0건·가짜 비공개 레포 DOM 누출 0건 실증
+5. **Zero-Dep 로컬 MCP 서버**: `node scripts/pg.mjs mcp` (`scripts/pg-mcp.mjs`) — Claude Desktop·Cursor·Antigravity에 바로 연결해 6개 툴 실행
 
 ### 에이전트에게 바로 건네볼 프롬프트 예시
-- *"이 레포의 `AGENTS.md`와 `SKILL.md`를 읽고, 내 GitHub 작업을 **해저 탐험(3D)** 테마로 만들어줘."*
-- *"내 배포 URL(`https://...`)을 `showcase.json`에 등록하고 `pg verify`까지 통과시켜줘."*
+- *"이 레포의 `AGENTS.md`와 `SKILL.md`를 읽고, `pg scaffold`로 **해저 탐험(3D)** 테마를 만든 뒤 `pg verify --json`으로 검증해줘."*
+- *"`pg showcase add`로 내 배포 URL(`https://...`)을 `showcase.json`에 등록하고 `pg verify --json`까지 통과시켜줘."*
 
 ---
 

@@ -9,13 +9,17 @@
 
 Every Pull Request that touches `showcase.json` is automatically verified by `.github/workflows/community-gate.yml` (`scripts/check-community-pr.mjs`):
 
-1. **Strict Scope Guard**: Community fast-track applies *only* to PRs modifying `showcase.json`. PRs touching code or themes always require maintainer review.
+1. **Personal-Data & Strict Scope Guard**:
+   - Upstream PRs containing personal `data/portfolio.json` are blocked automatically.
+   - Community showcase PRs must modify *only* `showcase.json`; mixing code or theme files requires a separate PR and maintainer review.
 2. **Ownership & Anti-Impersonation**: Adding or editing an entry requires the PR author to match `entry.author` (unless sponsored by an existing member or maintainer).
-3. **Append-Only Integrity**: Contributors cannot silently alter or delete another member's entry.
-4. **URL & Anti-Phishing Check**:
+3. **Append-Only Integrity & Uniqueness**: Contributors cannot silently alter or delete another member's entry, submit duplicate URLs, or reference unregistered theme IDs.
+4. **URL, Anti-Phishing & Live HTML Check**:
    - `https://` only (`http://`, `javascript:`, raw IPs, `localhost`, and URL shorteners like `bit.ly` are blocked).
-   - Live HTTP `200` reachability check with strict timeout and redirect-domain validation.
-5. **Schema & XSS Audit**: `node scripts/pg.mjs verify` must pass with zero errors.
+   - Live HTTP `200` `text/html` verification with strict timeout, redirect-domain validation, non-empty HTML body check, and 404/missing-site title detection.
+5. **Static & Dynamic Theme QA**:
+   - `node scripts/pg.mjs verify --json` must pass with zero errors on every PR.
+   - PRs modifying `themes/*/index.html` automatically run the trusted `BASE_REF` Playwright verifier (`scripts/verify-runtime.mjs`) to verify zero uncaught errors, `<canvas>` rendering, and zero private-repo DOM leaks (Privacy Canary Test).
 
 ---
 
