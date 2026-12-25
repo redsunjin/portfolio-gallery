@@ -116,6 +116,15 @@ portfolio-gallery/
 
 ---
 
+## 보안 · 프라이버시 · 라이선스
+
+- **서버리스/무서버 정적 구조**: 백엔드 서버나 DB가 없으며, GitHub Pages만으로 100% 무료 운영됩니다. 방문자 데이터나 개인정보를 운영자 서버에 수집·저장하지 않습니다.
+- **XSS 및 링크 보안**: 허브(`index.html`)와 모든 10개 3D 테마는 동적 문자열을 `escapeHtml()`로 이스케이프하고, 외부 링크는 `http(s)://` 프로토콜 검증과 `rel="noopener noreferrer"`를 강제합니다(`pg verify` 자동 검사).
+- **비공개 저장소 익명성**: `repo.private === true` 항목은 이름·설명·URL 없이 익명 시각 요소로만 표현되며, `pg verify`가 유출 여부를 자동 감사합니다.
+- **저작권·라이선스**: 외부 유료 이미지·폰트·3D 모델 없이 순수 코드, 절차적 Canvas/3D 지오메트리, Three.js(MIT)만 사용합니다. 본 프로젝트는 **MIT License**로 배포됩니다.
+
+---
+
 ## 함께 만들기 (Contributing)
 
 새로운 시각 테마(`themes/<id>/index.html`)나 커뮤니티 쇼케이스(`community.json`) PR을 언제든 환영합니다! 자세한 규칙은 [CONTRIBUTING.md](./CONTRIBUTING.md)를 참고하세요.

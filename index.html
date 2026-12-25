@@ -281,6 +281,13 @@
 </dialog>
 
 <script type="module">
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function safeHttpUrl(url) {
+    return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : '#';
+  }
+
   const params = new URLSearchParams(location.search);
   const statsEl = document.getElementById('stats');
   const tryForm = document.getElementById('try-github-form');
@@ -356,7 +363,8 @@
       : repos.length >= 30 ? '🌳 울창한 작업실'
       : repos.length >= 10 ? '🌿 자라나는 정원'
       : '🌱 새싹 갤러리';
-    const label = isLiveUser ? `실시간 체험 · <strong>@${data.meta.author}</strong>` : `공식 데모 · <strong>${data.meta.author}</strong>`;
+    const safeAuthor = escapeHtml(data.meta.author);
+    const label = isLiveUser ? `실시간 체험 · <strong>@${safeAuthor}</strong>` : `공식 데모 · <strong>${safeAuthor}</strong>`;
     const groupLabel = isLiveUser ? '언어 그룹' : '조직';
     statsEl.innerHTML =
       `<span>${stage}</span> · ${label} · ${groupLabel} <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>${priv ? `(비공개 ${priv})` : ''} · 출시작 <strong>${fruits}</strong>`;
@@ -432,15 +440,15 @@
       if (t.status === 'live' && t.entry) {
         if (activeUser) {
           actionsHtml = `
-            <a class="btn primary" href="${t.entry}?user=${encodeURIComponent(activeUser)}">@${activeUser} 보기 ↗</a>
-            <a class="btn" href="${t.entry}">공식 데모</a>`;
+            <a class="btn primary" href="${escapeHtml(t.entry)}?user=${encodeURIComponent(activeUser)}">@${escapeHtml(activeUser)} 보기 ↗</a>
+            <a class="btn" href="${escapeHtml(t.entry)}">공식 데모</a>`;
         } else {
           actionsHtml = `
-            <a class="btn primary" href="${t.entry}">${t.title} 체험하기 ↗</a>
-            <a class="btn" href="${t.entry}?data=../../data/portfolio.example.json">미니 샘플</a>`;
+            <a class="btn primary" href="${escapeHtml(t.entry)}">${escapeHtml(t.title)} 체험하기 ↗</a>
+            <a class="btn" href="${escapeHtml(t.entry)}?data=../../data/portfolio.example.json">미니 샘플</a>`;
         }
-      } else if (t.entry && t.entry.startsWith('http')) {
-        actionsHtml = `<a class="btn" href="${t.entry}" target="_blank" rel="noopener noreferrer">참고 데모 ↗</a>`;
+      } else if (t.entry && /^https?:\/\//i.test(t.entry)) {
+        actionsHtml = `<a class="btn" href="${escapeHtml(safeHttpUrl(t.entry))}" target="_blank" rel="noopener noreferrer">참고 데모 ↗</a>`;
       } else {
         actionsHtml = `<a class="btn" href="./CONTRIBUTING.md">테마 기여하기</a>`;
       }
@@ -448,13 +456,13 @@
       card.innerHTML = `
         <div>
           <div class="card-top">
-            <span class="icon">${t.icon || '🎨'}</span>
-            <span class="${badgeClass}">${badgeLabel}</span>
+            <span class="icon">${escapeHtml(t.icon || '🎨')}</span>
+            <span class="${badgeClass}">${escapeHtml(badgeLabel)}</span>
           </div>
-          <h3>${t.title}</h3>
-          <div class="sub">${t.subtitle}</div>
-          <p>${t.description}</p>
-          <div class="tags">${(t.tags || []).map(tag => `<span class="tag">#${tag}</span>`).join('')}</div>
+          <h3>${escapeHtml(t.title)}</h3>
+          <div class="sub">${escapeHtml(t.subtitle)}</div>
+          <p>${escapeHtml(t.description)}</p>
+          <div class="tags">${(t.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}</div>
         </div>
         <div class="actions">${actionsHtml}</div>`;
       grid.appendChild(card);
@@ -525,24 +533,26 @@
       const tm = themeMetaMap[item.theme] || { icon: '🎨', title: item.theme };
       const card = document.createElement('article');
       card.className = `card ${item.featured ? 'is-featured' : ''}`;
+      const ghHref = safeHttpUrl(item.github || `https://github.com/${encodeURIComponent(item.author)}`);
+      const siteHref = safeHttpUrl(item.url);
       card.innerHTML = `
         <div>
           <div class="card-top">
-            <span class="icon">${tm.icon}</span>
-            <span class="badge ${item.featured ? 'is-gold' : ''}">${item.role || tm.title}</span>
+            <span class="icon">${escapeHtml(tm.icon)}</span>
+            <span class="badge ${item.featured ? 'is-gold' : ''}">${escapeHtml(item.role || tm.title)}</span>
           </div>
-          <h3>${item.title}</h3>
+          <h3>${escapeHtml(item.title)}</h3>
           <div class="author-row">
-            <a href="${item.github || `https://github.com/${encodeURIComponent(item.author)}`}" target="_blank" rel="noopener noreferrer">@${item.author}</a>
+            <a href="${escapeHtml(ghHref)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(item.author)}</a>
             <span>·</span>
-            <span>${tm.title} 테마</span>
+            <span>${escapeHtml(tm.title)} 테마</span>
           </div>
-          <p>${item.description || ''}</p>
-          <div class="tags">${(item.tags || []).map(tag => `<span class="tag">#${tag}</span>`).join('')}</div>
+          <p>${escapeHtml(item.description || '')}</p>
+          <div class="tags">${(item.tags || []).map(tag => `<span class="tag">#${escapeHtml(tag)}</span>`).join('')}</div>
         </div>
         <div class="actions">
-          <a class="btn primary" href="${item.url}" target="_blank" rel="noopener noreferrer">포트폴리오 방문 ↗</a>
-          <button class="btn" type="button" data-try-author="${item.author}">테마 바꿔 체험</button>
+          <a class="btn primary" href="${escapeHtml(siteHref)}" target="_blank" rel="noopener noreferrer">포트폴리오 방문 ↗</a>
+          <button class="btn" type="button" data-try-author="${escapeHtml(item.author)}">테마 바꿔 체험</button>
         </div>`;
       card.querySelector('[data-try-author]')?.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });

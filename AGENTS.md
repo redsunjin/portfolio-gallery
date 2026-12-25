@@ -15,7 +15,7 @@ Any coding agent (Antigravity, Claude Code, Codex, Cursor, Windsurf, Copilot, et
 | `data/portfolio.json` | Default official demo dataset (neutral sample — never commit personal private data here) |
 | `data/portfolio.example.json` | Minimal starter dataset for students/beginners |
 | `schema/portfolio.schema.json` | JSON Schema shared by all themes |
-| `themes/<id>/index.html` | Self-contained, zero-build single-file themes (`tree-3d`, `forest-2d`, `constellation`, `bookshelf`) |
+| `themes/<id>/index.html` | Self-contained, zero-build single-file 3D themes (`tree-3d`, `forest-2d`, `constellation`, `bookshelf`, `skyline`, `voyage`, `museum`, `railway`, `terrarium`, `vinyl-shop`) |
 | `scripts/pg.mjs` | Zero-dependency CLI (`verify`, `export`, `fetch`) |
 | `scripts/fetch-github.mjs` | GitHub API snapshot fetcher with automatic private-repo anonymization |
 | `integrations/skills/portfolio-gallery/SKILL.md` | Agent Skill specification for creating/verifying themes |
@@ -24,7 +24,7 @@ Any coding agent (Antigravity, Claude Code, Codex, Cursor, Windsurf, Copilot, et
 
 ## 2. Hard Contracts (Enforced by `node scripts/pg.mjs verify`)
 
-When creating or editing any theme at `themes/<id>/index.html`, you **MUST** satisfy all 5 rules:
+When creating or editing any theme at `themes/<id>/index.html`, you **MUST** satisfy all 6 rules:
 
 1. **Single-File Zero-Build**: Everything lives in `themes/<id>/index.html`. No npm build step. External libraries (e.g. Three.js) must be loaded via `<script type="importmap">` + ESM CDN.
 2. **Exact `<script type="module">` Tag**: `scripts/pg.mjs export` injects `#portfolio-data` right before `<script type="module">`. Keep that exact tag string.
@@ -35,7 +35,11 @@ When creating or editing any theme at `themes/<id>/index.html`, you **MUST** sat
 4. **Privacy-First Anonymity**:
    - Whenever `repo.private === true`, **NEVER** render or expose `repo.url` or `repo.description`.
    - Still render the visual node (leaf, star, book, window, etc.) anonymously so the viewer feels the creator's true volume of effort.
-5. **Visual & UX Quality Baseline (`그루` Standard)**:
+5. **Security & XSS Safety**:
+   - Always sanitize dynamic strings interpolated into `innerHTML` using `escapeHtml()`.
+   - Only render external links whose URL starts with `https://` or `http://` (prevent `javascript:` injection) and always set `rel="noopener noreferrer"`.
+   - Zero backend servers or tracking scripts: everything runs statically on GitHub Pages.
+6. **Visual & UX Quality Baseline (`그루` Standard)**:
    - Prefer rich 3D Three.js (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `OrbitControls`, smooth `flyTo` camera transitions, ambient particles, lighting/mood presets) or museum-grade interactive canvas/SVG.
    - Always include: `← 갤러리` back link, search box, owner quick-jump chips, hover tooltip, click inspector drawer, and responsive mobile framing.
 

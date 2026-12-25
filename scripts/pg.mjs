@@ -80,6 +80,12 @@ function runVerify(targetThemeId) {
       if (!html.includes('portfolio-data') || !html.includes("params.get('data')")) {
         errors.push(`Theme "${t.id}": must support both ?data= query and embedded #portfolio-data.`);
       }
+      if (!html.includes("params.get('user')")) {
+        errors.push(`Theme "${t.id}": must support ?user=<github-id> live preview.`);
+      }
+      if (!html.includes('escapeHtml')) {
+        errors.push(`Theme "${t.id}": must sanitize dynamic HTML output with escapeHtml().`);
+      }
     }
   }
 

@@ -289,6 +289,13 @@ async function loadPortfolioData(url) {
   return res.json();
 }
 
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function safeHttpUrl(url) {
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : '';
+}
+
 const data = await loadPortfolioData(dataUrl);
 const meta = data.meta || {};
 const releases = data.releases || {};
@@ -620,7 +627,7 @@ ownersSorted.forEach((owner, idx) => {
 
   const labelEl = document.createElement('div');
   labelEl.className = 'branch-label';
-  labelEl.innerHTML = `${owner.name}<span>${count}</span>`;
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${count}</span>`;
   document.getElementById('labels-layer').appendChild(labelEl);
 
   branchRecords.push({
@@ -662,7 +669,7 @@ const chipMap = new Map();
 branchRecords.forEach(rec => {
   const btn = document.createElement('button');
   btn.className = 'chip';
-  btn.innerHTML = `${rec.owner.name}<span class="cnt">${rec.owner.repos.length}</span>`;
+  btn.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
   btn.addEventListener('click', () => focusBranch(rec));
   branchBar.appendChild(btn);
   chipMap.set(rec.owner.name, btn);
@@ -713,7 +720,7 @@ function showOwnerInspector(rec) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.className = 'repo-item is-fruit';
-    b.innerHTML = `<span>🍊 ${rel.name}</span><span class="badge">${rel.kind || '출시작'}</span>`;
+    b.innerHTML = `<span>🍊 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span>`;
     b.addEventListener('click', () => showFruitInspector(rec.owner.name, rel.name, rel.url, rel.kind));
     li.appendChild(b);
     list.appendChild(li);
@@ -722,7 +729,7 @@ function showOwnerInspector(rec) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.className = 'repo-item';
-    b.innerHTML = `<span>${repo.name}</span><span class="badge">${repo.private ? '비공개' : '공개'}</span>`;
+    b.innerHTML = `<span>${escapeHtml(repo.name)}</span><span class="badge">${repo.private ? '비공개' : '공개'}</span>`;
     b.addEventListener('click', () => showRepoInspector(rec.owner, repo));
     li.appendChild(b);
     list.appendChild(li);
@@ -744,11 +751,12 @@ function showRepoInspector(owner, repo) {
     p.textContent = repo.description;
     inspBody.appendChild(p);
   }
-  if (!repo.private && repo.url) {
+  const safeRepoUrl = safeHttpUrl(repo.url);
+  if (!repo.private && safeRepoUrl) {
     const br = document.createElement('div');
     const a = document.createElement('a');
     a.className = 'open-link';
-    a.href = repo.url;
+    a.href = safeRepoUrl;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.textContent = 'GitHub에서 열기 ↗';
@@ -765,15 +773,18 @@ function showFruitInspector(ownerName, name, url, kind) {
   tag.className = 'meta-tag is-fruit';
   tag.textContent = `${ownerName} · ${kind || '외부 출시작'}`;
   inspBody.appendChild(tag);
-  const br = document.createElement('div');
-  const a = document.createElement('a');
-  a.className = 'open-link';
-  a.href = url;
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
-  a.textContent = '출시작 열기 ↗';
-  br.appendChild(a);
-  inspBody.appendChild(br);
+  const safeRelUrl = safeHttpUrl(url);
+  if (safeRelUrl) {
+    const br = document.createElement('div');
+    const a = document.createElement('a');
+    a.className = 'open-link';
+    a.href = safeRelUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = '출시작 열기 ↗';
+    br.appendChild(a);
+    inspBody.appendChild(br);
+  }
 }
 
 function applyVisualFilters() {
@@ -892,9 +903,9 @@ renderer.domElement.addEventListener('pointermove', e => {
     hoveredObj = obj;
     wrap.style.cursor = 'pointer';
     const u = obj.userData;
-    if (u.type === 'fruit') tooltip.innerHTML = `🍊 ${u.name}<small>${u.owner.name} · ${u.kind || '외부 출시작'} (클릭)</small>`;
-    else if (u.type === 'leaf') tooltip.innerHTML = `${u.repo.name}<small>${u.owner.name} · ${u.repo.private ? '비공개 저장소' : '공개 저장소'}</small>`;
-    else if (u.type === 'branch') tooltip.innerHTML = `🌿 ${u.owner.name}<small>저장소 ${u.owner.repos.length}개 · 클릭해 가지 확대</small>`;
+    if (u.type === 'fruit') tooltip.innerHTML = `🍊 ${escapeHtml(u.name)}<small>${escapeHtml(u.owner.name)} · ${escapeHtml(u.kind || '외부 출시작')} (클릭)</small>`;
+    else if (u.type === 'leaf') tooltip.innerHTML = `${escapeHtml(u.repo.name)}<small>${escapeHtml(u.owner.name)} · ${u.repo.private ? '비공개 저장소' : '공개 저장소'}</small>`;
+    else if (u.type === 'branch') tooltip.innerHTML = `🌿 ${escapeHtml(u.owner.name)}<small>저장소 ${u.owner.repos.length}개 · 클릭해 가지 확대</small>`;
     tooltip.style.left = `${e.clientX}px`;
     tooltip.style.top = `${e.clientY}px`;
     tooltip.hidden = false;
