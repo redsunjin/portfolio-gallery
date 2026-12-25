@@ -1,53 +1,75 @@
 # Portfolio Gallery
 
-> **Turn your GitHub work into interactive visual portfolios — built for humans and coding agents.**  
-> 하나의 `portfolio.json`으로 GitHub 작업을 다양한 시각 테마로 만들고 운영하는 Agent-Native 오픈소스 포트폴리오 갤러리
+> **Turn your GitHub work into interactive 3D visual portfolios — built for humans and coding agents.**  
+> 개발자와 학생 누구나 하나의 표준 JSON(`portfolio.json`)으로 GitHub 작업을 다양한 3D 시각 테마로 표현하고, GitHub Pages로 키워나가는 Agent-Native 오픈소스 포트폴리오 갤러리
 
-대표작 몇 개만 나열하는 정적인 이력서 대신, 그동안 여러 분야에서 만들고 배운 전체 GitHub 작업의 밀도를 직관적인 시각 작품으로 보여줍니다.  
-[HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything)의 **Registry Hub + Agent Creation Skill + Verification & Single-File Export Harness** 아키텍처에서 영감을 받아, 누구나 자신의 GitHub 저장소와 README만으로 다양한 포트폴리오 테마를 만들고 공유·리믹스할 수 있도록 설계했습니다.
+대표작 몇 개만 나열하는 정적인 이력서 대신, 그동안 여러 분야에서 만들고 배운 전체 GitHub 작업의 밀도를 직관적인 3D 작품으로 보여줍니다.  
+[HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything)의 **Registry Hub + Agent Creation Skill + Verification & Single-File Export Harness** 아키텍처에서 영감을 받아 설계했습니다.
 
----
-
-## 핵심 아키텍처
-
-1. **Portfolio Hub (`registry.json` + `index.html`)**
-   - `registry.json`에 등록된 모든 테마를 자동으로 탐색·검색·실행하는 갤러리 허브입니다.
-2. **Agent-Native Creation Skill (`integrations/skills/portfolio-gallery/SKILL.md`)**
-   - 코딩 에이전트에게 *"내 GitHub 데이터로 별자리(또는 서재/정원) 테마 만들어줘"*라고 말하면, 에이전트가 표준 스키마와 프라이버시 규칙을 지켜 새 테마를 설계·생성·검증합니다.
-3. **Zero-Build & Privacy-First**
-   - 빌드 도구 없이 GitHub Pages에 바로 배포되며, 비공개 저장소는 이름·설명·링크 없이 익명으로 담아 노력의 밀도만 안전하게 표현합니다.
-4. **Verification & Single-File Export (`scripts/pg.mjs`)**
-   - `verify`로 스키마와 비공개 정보 유출 여부를 자동 감사하고, `export`로 어떤 테마든 **단일 HTML 파일 1장(원 스크립트)**으로 묶어 배포할 수 있습니다.
+- **공식 갤러리 허브 (즉시 체험 가능)**: `index.html`에서 GitHub 아이디만 입력하면 로그인 없이 4개 3D 테마로 내 저장소를 바로 미리볼 수 있습니다.
+- **에이전트 친화 문서**: 코딩 에이전트는 [AGENTS.md](./AGENTS.md), [llms.txt](./llms.txt), [SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)를 읽고 즉시 새 테마를 제작·검증할 수 있습니다.
 
 ---
 
-## 테마 카탈로그
+## 3D 테마 카탈로그 (4종 Live)
 
 | ID | 이름 | 상태 | 설명 |
 | :--- | :--- | :---: | :--- |
 | `tree-3d` | **그루** *(배움과 작업의 나무)* | **Live** | 계정·조직은 큰 가지, 저장소는 잎, 출시작은 빛나는 열매로 피어나는 3D 인터랙티브 나무 |
-| `forest-2d` | **숲** *(2D Forest)* | Planned | 조직별 나무가 모여 이루는 초경량 2D SVG 숲 |
-| `constellation` | **별자리** *(Constellation)* | Idea | 조직은 별자리, 저장소는 별, 출시작은 행성으로 표현 |
-| `bookshelf` | **서재** *(Bookshelf)* | Idea | 프로젝트들을 책장에 꽂힌 책으로 탐색 |
+| `forest-2d` | **숲** *(3D Forest Diorama)* | **Live** | 조직별 3D 나무와 시냇물·언덕이 어우러지는 3D 숲 디오라마 (낮·노을·반딧불 밤 모드) |
+| `constellation` | **별자리** *(3D Observatory)* | **Live** | 황동 천구의 고리 아래 3D 별자리·빛나는 별·고리 달린 행성으로 수놓은 3D 우주 성도 |
+| `bookshelf` | **서재** *(3D Library)* | **Live** | 따뜻한 원목 3D 책장 칸에 저장소를 책으로, 출시작을 앞면 표지 에디션으로 전시한 3D 서재 |
 
 ---
 
-## 빠른 시작 (CLI · 의존성 0)
+## 나만의 갤러리 만들기 (학생·개발자 5분 가이드)
 
-Node.js 18 이상만 있으면 별도 패키지 설치 없이 바로 실행됩니다.
+별도의 번들러나 `npm install` 없이 **Node.js 18 이상**만 있으면 바로 시작할 수 있습니다.
 
+### 1단계. 설치 없이 먼저 체험해 보기
+갤러리 허브(`index.html`) 상단의 **「내 GitHub으로 바로 체험」** 입력창에 내 GitHub 아이디를 넣으면, 공개 저장소가 언어별 그룹으로 자동 정리되어 4개 3D 테마에서 즉시 열립니다. (저장소에 `Homepage` URL을 등록해 두면 자동으로 출시작 열매·행성·표지로 전시됩니다!)
+
+### 2단계. 내 저장소로 Fork하고 데이터 수집하기
 ```bash
-# 1. 내 GitHub 저장소 수집 (비공개 저장소 자동 익명화)
-node scripts/pg.mjs fetch --user <your-github-id>
-# 조직 포함 + 비공개 저장소 포함 시:
-# GITHUB_TOKEN=<your-token> node scripts/pg.mjs fetch --user <your-github-id> --orgs org1,org2
+# 1) 이 저장소를 Fork한 뒤 내 PC에 클론
+git clone https://github.com/<내-아이디>/portfolio-gallery.git
+cd portfolio-gallery
 
-# 2. 레지스트리 · 스키마 · 프라이버시 자동 검증
+# 2) 내 GitHub 공개 저장소 자동 수집 (data/portfolio.json 생성)
+node scripts/pg.mjs fetch --user <내-아이디>
+
+# (선택) 조직 저장소와 비공개 저장소(자동 익명화)까지 함께 수집할 때:
+GITHUB_TOKEN=<내-토큰> node scripts/pg.mjs fetch --user <내-아이디> --orgs org1,org2
+```
+> **프라이버시 원칙**: 비공개 저장소는 이름·설명·URL을 완전히 제거하고 익명 요소로만 저장하므로, 보안 걱정 없이 내가 쏟은 노력의 밀도를 안전하게 보여줄 수 있습니다.
+
+### 3단계. 검증 후 GitHub Pages로 공개하기
+```bash
+# 스키마 · 프라이버시 · 레지스트리 자동 검증
 node scripts/pg.mjs verify
 
-# 3. 선택한 테마 + 내 데이터를 단일 HTML 파일 1장으로 내보내기 (GitHub Pages docs/ 배포용)
-node scripts/pg.mjs export tree-3d --out dist/tree-3d.html
+# (선택) 원하는 테마 1개만 단일 HTML 파일 1장으로 내보내기
+node scripts/pg.mjs export tree-3d --out dist/index.html
 ```
+저장소에 커밋·푸시한 뒤 GitHub 저장소의 **Settings → Pages → Branch: `main` / `/ (root)`**를 켜면 나만의 포트폴리오 갤러리 사이트가 열립니다.
+
+### 4단계. 🌍 갤러리 커뮤니티에 내 포트폴리오 등록·홍보하기
+배포가 끝났다면 허브 상단의 **「+ 내 갤러리 등록」** 버튼으로 JSON을 자동 생성해 [community.json](./community.json)에 추가하고 PR을 보내주세요! 공식 허브의 **갤러리 커뮤니티**에 함께 소개됩니다.
+
+---
+
+## AI 에이전트 스킬 사용법 (Antigravity · Claude Code · Codex · Cursor)
+
+이 저장소에는 AI 코딩 에이전트가 프로젝트 규칙을 즉시 이해하고 새 테마를 제작할 수 있도록 3가지 진입점이 준비되어 있습니다.
+
+1. **[AGENTS.md](./AGENTS.md)** — 저장소 구조, `pg verify` 필수 계약, 프라이버시 규칙, 작업 워크플로우
+2. **[integrations/skills/portfolio-gallery/SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)** — 에이전트 스킬 규격 (Native / Guided / Showcase 모드)
+3. **[llms.txt](./llms.txt)** — LLM·웹 크롤러용 초경량 프로젝트 인덱스
+
+### 에이전트에게 바로 건네볼 프롬프트 예시
+- *"이 레포의 `AGENTS.md`와 `SKILL.md`를 읽고, 내 GitHub 작업을 **항해하는 배와 군도(3D)** 테마로 만들어줘."*
+- *"조직을 고층 빌딩, 저장소를 불 켜진 창문으로 표현하는 **스카이라인 도시** 테마를 `그루` 수준으로 만들고 `pg verify`까지 통과시켜줘."*
+- *"내 배포 URL(`https://...`)을 `community.json`에 등록하고 검증해줘."*
 
 ---
 
@@ -55,23 +77,28 @@ node scripts/pg.mjs export tree-3d --out dist/tree-3d.html
 
 ```text
 portfolio-gallery/
-├── index.html                                  # Registry 기반 포트폴리오 갤러리 허브
+├── index.html                                  # 허브 (테마 갤러리 + GitHub 즉시 체험 + 커뮤니티)
 ├── registry.json                               # 테마 카탈로그 레지스트리
+├── community.json                              # 커뮤니티 포트폴리오 쇼케이스 목록
+├── AGENTS.md                                   # AI 코딩 에이전트용 아키텍처·규약 가이드
+├── llms.txt                                    # LLM 친화 요약 인덱스
 ├── data/
-│   ├── portfolio.json                          # 내 실제 포트폴리오 데이터
-│   └── portfolio.example.json                  # 샘플 데이터 (미리보기/테스트용)
+│   ├── portfolio.json                          # 공식 데모 데이터
+│   └── portfolio.example.json                  # 미니 샘플 데이터
 ├── schema/
 │   └── portfolio.schema.json                   # 표준 데이터 스키마
 ├── themes/
-│   └── tree-3d/
-│       └── index.html                          # 1호 공식 테마: 그루 (배움과 작업의 나무)
+│   ├── tree-3d/index.html                      # 그루 (3D 인터랙티브 나무)
+│   ├── forest-2d/index.html                    # 숲 (3D 숲 디오라마)
+│   ├── constellation/index.html                # 별자리 (3D 천구 우주 성도)
+│   └── bookshelf/index.html                    # 서재 (3D 원목 서재)
 ├── integrations/
 │   └── skills/
 │       └── portfolio-gallery/SKILL.md          # 코딩 에이전트용 테마 제작 스킬
 ├── scripts/
 │   ├── pg.mjs                                  # 통합 CLI (fetch / verify / export)
 │   └── fetch-github.mjs                        # GitHub API 수집 & 익명화 스크립트
-├── CONTRIBUTING.md                             # 새 테마 PR 기여 가이드
+├── CONTRIBUTING.md                             # 새 테마 & 커뮤니티 등록 PR 가이드
 └── LICENSE                                     # MIT
 ```
 
@@ -79,4 +106,4 @@ portfolio-gallery/
 
 ## 함께 만들기 (Contributing)
 
-포트폴리오를 표현하는 새로운 아이디어를 `themes/<id>/index.html` 단일 파일로 만들고 `registry.json`에 등록해 PR을 보내주세요! 자세한 규칙은 [CONTRIBUTING.md](./CONTRIBUTING.md)를 참고하세요.
+새로운 시각 테마(`themes/<id>/index.html`)나 커뮤니티 쇼케이스(`community.json`) PR을 언제든 환영합니다! 자세한 규칙은 [CONTRIBUTING.md](./CONTRIBUTING.md)를 참고하세요.
