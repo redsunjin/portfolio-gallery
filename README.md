@@ -79,14 +79,16 @@ node scripts/pg.mjs export tree-3d --out dist/index.html
 
 ## Using with AI Coding Agents (Antigravity · Claude Code · Codex · Cursor)
 
-This repo provides three machine-friendly entrypoints:
-1. **[AGENTS.md](./AGENTS.md)** — Repository map, 6 hard contracts (including 3D Ribbon Outline & XSS rules), and workflows
-2. **[integrations/skills/portfolio-gallery/SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)** — Theme creation & showcase registration skill
-3. **[llms.txt](./llms.txt)** — Compact LLM index
+This repo is designed as an **Agent-Native 5-Layer Architecture**:
+1. **Multi-Agent Entrypoints**: [AGENTS.md](./AGENTS.md), [CLAUDE.md](./CLAUDE.md), [llms.txt](./llms.txt), [llms-full.txt](./llms-full.txt), and [SKILL.md](./integrations/skills/portfolio-gallery/SKILL.md)
+2. **Safe-Write & Scaffolding CLI**: `pg showcase add` (safe `showcase.json` registration) & `pg scaffold <id>` (6-contract-compliant 3D starter)
+3. **Self-Healing Static Verify**: `node scripts/pg.mjs verify --json` returns structured `fixHint` instructions for autonomous AI retry loops
+4. **Dynamic Runtime & Privacy Canary QA**: `node scripts/pg.mjs verify [theme-id] --runtime [--snapshot]` runs headless Chromium checks and verifies zero DOM leaks for synthetic private repos
+5. **Zero-Dep Local MCP Server**: `node scripts/pg.mjs mcp` (`scripts/pg-mcp.mjs`) exposes 6 tools (`pg_list_themes`, `pg_verify`, `pg_showcase_add`, `pg_scaffold_theme`, `pg_export_standalone`, `pg_fetch_github`) for Claude Desktop, Cursor, and Antigravity
 
 **Example prompts to try with your coding agent:**
-- *"Read `AGENTS.md` and `SKILL.md` in this repo, then build a new 3D underwater reef theme and verify it with `pg verify`."*
-- *"Add my deployed GitHub Pages portfolio URL to `showcase.json` and run `node scripts/pg.mjs verify`."*
+- *"Read `AGENTS.md` and `SKILL.md` in this repo, scaffold a new 3D underwater reef theme with `pg scaffold`, and verify it with `pg verify --json`."*
+- *"Register my deployed GitHub Pages URL in `showcase.json` using `pg showcase add` and verify with `pg verify --json`."*
 
 ---
 
