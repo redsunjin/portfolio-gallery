@@ -25,8 +25,8 @@ Follow the exact boundary matching what the user asks for:
    - Register it in `registry.json` (`status: "live"`, `entry`, `preview`).
    - Run `node scripts/pg.mjs verify` and open an upstream PR.
 3. **Intent C — "List my portfolio in the community" (*내 포트폴리오를 커뮤니티에 올려줘*)**:
-   - **Never include personal data files** (`data/portfolio.json`) in the PR.
-   - Append **only 1 link entry** (`author`, `title`, `theme`, `url`, `summary`, `date`) to `showcase.json`, run `node scripts/pg.mjs verify`, and guide the user to open a PR.
+   - **Never include personal data files** (`data/portfolio.json`) in the PR (automatically blocked by CI Personal-Data Guard).
+   - Use `node scripts/pg.mjs showcase add --author <id> --title "<Title>" --theme <theme-id> --url "https://<url>" --summary "<Summary>"` to safely append 1 link entry to `showcase.json`, then run `node scripts/pg.mjs verify --json` and guide the user to open a PR modifying **only** `showcase.json`.
 
 ## Core Design Rules (Themes)
 

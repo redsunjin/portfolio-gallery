@@ -68,4 +68,9 @@ node scripts/pg.mjs export tree-3d --out dist/index.html
 ```
 
 ### C. Register a Portfolio in the Community Showcase
-Never PR personal `data/portfolio.json` upstream. Append ONLY 1 link entry to `showcase.json` (`entries` array) with `author`, `title`, `theme`, `url`, `summary`, `date`, then run `node scripts/pg.mjs verify` and open a PR.
+Never PR personal `data/portfolio.json` upstream (blocked automatically by CI Personal-Data Guard). Append ONLY 1 link entry to `showcase.json` using the safe CLI helper:
+```bash
+node scripts/pg.mjs showcase add --author <github-id> --title "<Title>" --theme <theme-id> --url "https://<url>" --summary "<Summary>"
+node scripts/pg.mjs verify --json
+```
+Then open a PR modifying **only** `showcase.json`.
