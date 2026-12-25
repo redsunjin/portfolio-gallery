@@ -23,7 +23,10 @@
 
 ## Key Files for LLMs & Coding Agents
 - Architecture & Rules for Agents: /AGENTS.md
+- Claude Code / Multi-Agent Entrypoint: /CLAUDE.md
+- Full Single-File LLM Context: /llms-full.txt
 - Agent Creation Skill: /integrations/skills/portfolio-gallery/SKILL.md
+- Local Zero-Dep MCP Server: /scripts/pg-mcp.mjs
 - Theme Catalog Registry: /registry.json
 - Community Showcase Registry: /showcase.json
 - Community Governance & Safety: /GOVERNANCE.md

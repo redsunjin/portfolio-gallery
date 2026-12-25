@@ -1,0 +1,94 @@
+# Portfolio Gallery — Full Context for LLMs & Coding Agents (`llms-full.txt`)
+
+> Turn any developer's or student's GitHub repositories into interactive 3D visual portfolios from one standard `portfolio.json` — zero build, zero server, privacy-first, and agent-native.
+
+---
+
+## 1. Operating Principles & Hard Boundaries
+- **Zero-Cost Self-Hosted**: No central backend server or database. Every user hosts their own portfolio on free GitHub Pages.
+- **Strict Upstream PR Boundaries**:
+  - **Intent A ("Make my portfolio")**: Generate `data/portfolio.json` ONLY in the user's own repo/local workspace. NEVER PR personal `data/portfolio.json` to `redsunjin/portfolio-gallery` (CI Personal-Data Guard blocks it automatically).
+  - **Intent B ("Build and share a new theme")**: Scaffold and customize `themes/<id>/index.html`, register in `registry.json`, verify with `pg verify --json` and `pg verify <id> --runtime`, and open a PR.
+  - **Intent C ("List my portfolio in the community")**: Run `pg showcase add ...` to append 1 link entry to `showcase.json` ONLY, verify with `pg verify --json`, and open a PR modifying ONLY `showcase.json`.
+
+---
+
+## 2. Standard Schemas
+
+### A. `data/portfolio.json` (`schema/portfolio.schema.json`)
+```json
+{
+  "meta": {
+    "title": "그루",
+    "subtitle": "배움과 작업의 나무",
+    "eyebrow": "PORTFOLIO GALLERY",
+    "author": "your-github-id",
+    "date": "2026-12-25",
+    "notice": "비공개 저장소는 익명 요소로 표시됩니다."
+  },
+  "owners": [
+    {
+      "name": "your-github-id",
+      "repos": [
+        { "name": "public-project", "private": false, "description": "...", "url": "https://github.com/..." },
+        { "name": "비공개 저장소 1", "private": true }
+      ]
+    }
+  ],
+  "releases": {
+    "your-github-id": [
+      { "name": "Launched App", "url": "https://example.com", "kind": "web" }
+    ]
+  }
+}
+```
+> **Privacy Rule**: Any entry with `"private": true` MUST NOT include `"url"` or `"description"`.
+
+### B. `showcase.json` Entry
+```json
+{
+  "author": "your-github-id",
+  "title": "나만의 배움과 작업의 나무",
+  "theme": "tree-3d",
+  "url": "https://your-github-id.github.io/portfolio-gallery/",
+  "summary": "포트폴리오에 대한 간단한 한 줄 소개",
+  "date": "2026-12-25"
+}
+```
+Required fields: `author`, `title`, `theme` (must exist as `live` in `registry.json`), `url` (public `https://`, no shorteners/IPs, non-duplicate), `summary`, `date` (`YYYY-MM-DD`).
+
+---
+
+## 3. 6 Hard Contracts for Themes (`themes/<id>/index.html`)
+1. **Single-File Zero-Build**: Everything in `themes/<id>/index.html` using `<script type="importmap">` + ESM CDN.
+2. **Exact `<script type="module">` Tag**: Required for `pg export` to inject `#portfolio-data`.
+3. **3-Way Data Loading**: `?user=<github-id>` (sessionStorage `pg_gh_user_<lower>`) → `#portfolio-data` → `params.get('data') || '../../data/portfolio.json'`.
+4. **Privacy-First Anonymity**: Never render `repo.url` or `repo.description` when `repo.private === true`.
+5. **XSS & Link Safety**: Wrap dynamic HTML with `escapeHtml()`, validate `https?://`, and set `rel="noopener noreferrer"`.
+6. **3D Quality Baseline**: `PCFSoftShadowMap`, `ACESFilmicToneMapping`, `OrbitControls`, Hollow 3D Ribbon Outline Mesh (not 1px `LineLoop`), natural selected color (`emissiveIntensity = 0`), search, owner chips, inspector, mobile framing.
+
+---
+
+## 4. Zero-Dep CLI & Local MCP Server
+
+### CLI (`node scripts/pg.mjs`)
+- `node scripts/pg.mjs verify [theme-id] [--json]` — Static contracts with machine-readable `fixHint`
+- `node scripts/pg.mjs verify [theme-id] --runtime [--snapshot] [--json]` — Playwright dynamic runtime + Privacy Canary DOM leak test
+- `node scripts/pg.mjs showcase add --author <id> --title "<Title>" --theme <id> --url "https://<url>" --summary "<Summary>" [--dry-run] [--json]`
+- `node scripts/pg.mjs scaffold <theme-id> --title "<Title>" [--subtitle "<Sub>"] [--register] [--json]`
+- `node scripts/pg.mjs export <theme-id> [--data data/portfolio.json] [--out dist/<theme-id>.html]`
+- `node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`
+- `node scripts/pg.mjs mcp` — Start Zero-Dep stdio MCP server
+
+### MCP Client Configuration (Claude Desktop / Cursor / Antigravity)
+```json
+{
+  "mcpServers": {
+    "portfolio-gallery": {
+      "command": "node",
+      "args": ["scripts/pg-mcp.mjs"]
+    }
+  }
+}
+```
+Exposed MCP tools: `pg_list_themes`, `pg_verify`, `pg_showcase_add`, `pg_scaffold_theme`, `pg_export_standalone`, `pg_fetch_github`.
