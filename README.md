@@ -11,7 +11,7 @@
 
 ---
 
-## 3D 테마 카탈로그 (4종 Live)
+## 3D 테마 카탈로그 (10종 Live)
 
 | ID | 이름 | 상태 | 설명 |
 | :--- | :--- | :---: | :--- |
@@ -19,6 +19,12 @@
 | `forest-2d` | **숲** *(3D Forest Diorama)* | **Live** | 조직별 3D 나무와 시냇물·언덕이 어우러지는 3D 숲 디오라마 (낮·노을·반딧불 밤 모드) |
 | `constellation` | **별자리** *(3D Observatory)* | **Live** | 황동 천구의 고리 아래 3D 별자리·빛나는 별·고리 달린 행성으로 수놓은 3D 우주 성도 |
 | `bookshelf` | **서재** *(3D Library)* | **Live** | 따뜻한 원목 3D 책장 칸에 저장소를 책으로, 출시작을 앞면 표지 에디션으로 전시한 3D 서재 |
+| `skyline` | **스카이라인** *(3D City)* | **Live** | 조직은 고층 빌딩, 저장소는 불 켜진 창문, 출시작은 옥상 전망대 비콘으로 빛나는 3D 도시 |
+| `voyage` | **항해 일지** *(3D Ocean)* | **Live** | 파도치는 바다 위 섬을 중심으로 저장소 범선이 항해하고 출시작이 등대로 빛나는 3D 항해 |
+| `museum` | **미술관** *(3D Gallery)* | **Live** | 화이트큐브 전시관 벽면에 저장소를 모던아트 액자로, 출시작을 중앙 조각으로 전시한 3D 미술관 |
+| `railway` | **미니어처 기차역** *(3D Diorama)* | **Live** | 원형 철도 위 조직별 기차역 사이를 저장소 객차와 황금 기관차가 달리는 3D 디오라마 |
+| `terrarium` | **테라리움** *(3D Botanical)* | **Live** | 황동 프레임 유리구 안 이끼 언덕에 다육이·수정·빛나는 꽃이 자라는 3D 테라리움 |
+| `vinyl-shop` | **레코드 샵** *(3D Music)* | **Live** | 회전하는 3D 턴테이블과 원목 레코드 박스 속 LP 재킷·골드 명반을 탐색하는 레코드 샵 |
 
 ---
 
@@ -91,7 +97,13 @@ portfolio-gallery/
 │   ├── tree-3d/index.html                      # 그루 (3D 인터랙티브 나무)
 │   ├── forest-2d/index.html                    # 숲 (3D 숲 디오라마)
 │   ├── constellation/index.html                # 별자리 (3D 천구 우주 성도)
-│   └── bookshelf/index.html                    # 서재 (3D 원목 서재)
+│   ├── bookshelf/index.html                    # 서재 (3D 원목 서재)
+│   ├── skyline/index.html                      # 스카이라인 (3D 도시)
+│   ├── voyage/index.html                       # 항해 일지 (3D 바다와 섬·범선·등대)
+│   ├── museum/index.html                       # 미술관 (3D 화이트큐브 전시관)
+│   ├── railway/index.html                      # 미니어처 기차역 (3D 철도 디오라마)
+│   ├── terrarium/index.html                    # 테라리움 (3D 유리구 생태계)
+│   └── vinyl-shop/index.html                   # 레코드 샵 (3D LP·턴테이블)
 ├── integrations/
 │   └── skills/
 │       └── portfolio-gallery/SKILL.md          # 코딩 에이전트용 테마 제작 스킬

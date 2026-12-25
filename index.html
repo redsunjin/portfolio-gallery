@@ -212,12 +212,8 @@
   <section class="community-section" id="community">
     <div class="toolbar" style="margin-top:0;">
       <h2>🌍 갤러리 커뮤니티 (<span id="comm-count">0</span>)</h2>
-      <div class="filter-group">
+      <div class="filter-group" id="comm-filter-group">
         <button class="tab is-active" data-comm-theme="all" type="button">전체</button>
-        <button class="tab" data-comm-theme="tree-3d" type="button">🌳 그루</button>
-        <button class="tab" data-comm-theme="forest-2d" type="button">🌲 숲</button>
-        <button class="tab" data-comm-theme="constellation" type="button">✨ 별자리</button>
-        <button class="tab" data-comm-theme="bookshelf" type="button">📚 서재</button>
         <button class="btn primary" id="open-submit-btn" type="button" style="padding:7px 12px;font-size:12.5px;">+ 내 포트폴리오 등록</button>
       </div>
     </div>
@@ -265,12 +261,7 @@
       <input id="sub-author" type="text" placeholder="예: your-github-id">
     </label>
     <label class="field">사용한 테마
-      <select id="sub-theme">
-        <option value="tree-3d">🌳 그루 (tree-3d)</option>
-        <option value="forest-2d">🌲 숲 (forest-2d)</option>
-        <option value="constellation">✨ 별자리 (constellation)</option>
-        <option value="bookshelf">📚 서재 (bookshelf)</option>
-      </select>
+      <select id="sub-theme"></select>
     </label>
     <label class="field is-full">포트폴리오 제목
       <input id="sub-title" type="text" placeholder="예: 나만의 배움과 작업의 나무">
@@ -573,6 +564,24 @@
     invite.querySelector('#invite-submit-btn').addEventListener('click', openSubmitDialog);
     commGrid.appendChild(invite);
   }
+
+  // Populate community theme filter buttons & submit dialog select dynamically from registry.json
+  const commFilterGroup = document.getElementById('comm-filter-group');
+  const openSubmitBtnEl = document.getElementById('open-submit-btn');
+  const subThemeSelect = document.getElementById('sub-theme');
+  registry.themes.filter(t => t.status === 'live').forEach(t => {
+    const fBtn = document.createElement('button');
+    fBtn.className = 'tab';
+    fBtn.type = 'button';
+    fBtn.dataset.commTheme = t.id;
+    fBtn.textContent = `${t.icon || '🎨'} ${t.title}`;
+    commFilterGroup.insertBefore(fBtn, openSubmitBtnEl);
+
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = `${t.icon || '🎨'} ${t.title} (${t.id})`;
+    subThemeSelect.appendChild(opt);
+  });
 
   document.querySelectorAll('[data-comm-theme]').forEach(btn => {
     btn.addEventListener('click', () => {

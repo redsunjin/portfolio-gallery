@@ -12,11 +12,17 @@
 - Minimal Starter Dataset: /data/portfolio.example.json
 - Verification & Export CLI: /scripts/pg.mjs
 
-## Live Themes (All 3D Interactive, Single-File, Zero-Build)
+## Live Themes (All 10 3D Interactive, Single-File, Zero-Build)
 - `tree-3d` (그루): /themes/tree-3d/index.html — 3D sculpted tree (owners = branches, repos = leaves, releases = glowing fruits)
 - `forest-2d` (숲): /themes/forest-2d/index.html — 3D meadow diorama forest with winding creek & day/sunset/night firefly modes
 - `constellation` (별자리): /themes/constellation/index.html — 3D celestial observatory with brass armillary rings, MST star lines & ringed planets
 - `bookshelf` (서재): /themes/bookshelf/index.html — 3D architectural oak library with pull-out books, canvas spine titles & brass sconce lamps
+- `skyline` (스카이라인): /themes/skyline/index.html — 3D city skyline with lit repo windows & rooftop observatory beacons
+- `voyage` (항해 일지): /themes/voyage/index.html — 3D animated ocean archipelago with sailing repo boats & rotating lighthouse beams
+- `museum` (미술관): /themes/museum/index.html — 3D white-cube art museum with procedural framed artworks & glass-vitrine sculptures
+- `railway` (미니어처 기차역): /themes/railway/index.html — 3D miniature diorama railway with gliding train cars & golden locomotives
+- `terrarium` (테라리움): /themes/terrarium/index.html — 3D geodesic glass terrarium with succulent rosettes, quartz crystals & blooming flowers
+- `vinyl-shop` (레코드 샵): /themes/vinyl-shop/index.html — 3D indie vinyl shop with spinning turntable, pull-up LP jackets & gold editions
 
 ## Quick CLI Commands (Node.js 18+, Zero Dependencies)
 - Collect GitHub data: `node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`

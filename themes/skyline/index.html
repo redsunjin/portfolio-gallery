@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스카이라인 · 작업이 쌓여 높아지는 3D 도시</title>
+<style>
+  :root {
+    --bg-ui: rgba(248, 250, 254, 0.86);
+    --bg-ui-solid: #f8fafe;
+    --ink: #1b2536;
+    --muted: #526178;
+    --edge: rgba(110, 132, 166, 0.32);
+    --accent: #275dad;
+    --gold: #e08a1e;
+    --shadow: 0 10px 30px rgba(20, 32, 54, 0.14);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body[data-mood="sunset"] {
+    --bg-ui: rgba(255, 245, 236, 0.86);
+    --bg-ui-solid: #fff5ec;
+    --ink: #332026;
+    --muted: #72505a;
+    --edge: rgba(176, 118, 108, 0.34);
+    --accent: #c85a32;
+    --gold: #f0952b;
+  }
+  body[data-mood="night"] {
+    --bg-ui: rgba(11, 16, 28, 0.84);
+    --bg-ui-solid: #0b101c;
+    --ink: #ecf3ff;
+    --muted: #93a6c8;
+    --edge: rgba(112, 166, 255, 0.26);
+    --accent: #56b4ff;
+    --gold: #ffc45e;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #dbe7f4; color: var(--ink); }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+  .back-link { font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge); }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--edge); background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+    max-width: min(470px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--bg-ui); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body[data-mood="night"] .btn.is-active { color: #081222; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px); overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 999px; box-shadow: var(--shadow); scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(110, 150, 210, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body[data-mood="night"] .chip.is-active { color: #081222; }
+  .chip .cnt { opacity: .68; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column; background: var(--bg-ui); backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag { display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(110, 145, 200, 0.18); color: var(--ink); }
+  .inspector .meta-tag.is-gold { background: rgba(240, 160, 48, 0.24); color: var(--gold); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body[data-mood="night"] .inspector .open-link { color: #081222; }
+  .inspector .sub-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .inspector .repo-list { margin: 12px 0 0; padding: 0; list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+    padding: 6px 9px; border-radius: 8px; border: 1px solid transparent; background: rgba(110, 145, 200, 0.1);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-gold { background: rgba(240, 160, 48, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none; background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word; transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .tower-label {
+    position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink); border: 1px solid var(--edge);
+    font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.14);
+  }
+  .tower-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9; display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px; background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body data-mood="night">
+<div id="canvas-wrap" aria-label="작업이 쌓여 높아지는 3D 도시 스카이라인"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D SKYLINE</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">스카이라인</h1>
+  <p class="subtitle" id="subtitle">작업이 쌓여 높아지는 3D 도시</p>
+  <p class="summary" id="summary">도시를 설계하는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="빌딩(조직) 또는 창문(저장소) 검색..." aria-label="도시 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">도시 전체</button>
+  <button class="btn is-active" id="btn-orbit" type="button">자동 회전</button>
+  <button class="btn" id="btn-beacons" type="button">전망대만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">빌딩 이름표</button>
+  <button class="btn" id="btn-mood" type="button">사이버 야경</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#ffe082"></i>공개 창문</span>
+  <span><i class="dot" style="background:#4b6382"></i>비공개(익명)</span>
+  <span><i class="dot" style="background:#ff9f43"></i>출시작 전망대</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="빌딩 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 작업이 쌓인 3D 스카이라인`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) { try { return await fetchGithubLive(ghUser); } catch {} }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) return JSON.parse(embedded.textContent);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967295;
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releasesMap = data.releases || {};
+const ownersSorted = [...(data.owners || [])].sort((a, b) => (b.repos?.length || 0) - (a.repos?.length || 0));
+
+document.title = `${meta.title || '스카이라인'} · 작업이 쌓여 높아지는 3D 도시`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D SKYLINE`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 스카이라인` : '스카이라인';
+document.getElementById('subtitle').textContent = meta.subtitle || '작업이 쌓여 높아지는 3D 도시';
+
+const allRepos = ownersSorted.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalBeacons = Object.values(releasesMap).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '개발자'} · 빌딩 ${ownersSorted.length}동 · 창문(저장소) ${allRepos.length}개(비공개 ${privCount}) · 전망대 ${totalBeacons}개`;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+
+const MOODS = [
+  { id: 'night', label: '사이버 야경', bg: '#09101f', fog: 0.014, hemiSky: '#3b5785', hemiGnd: '#121826', hemiInt: 0.85, sunCol: '#85b8ff', sunInt: 0.9, winEm: 0.95, pCol: '#98ccff', pOp: 0.68 },
+  { id: 'day', label: '맑은 도시', bg: '#d7e5f2', fog: 0.009, hemiSky: '#f4f9ff', hemiGnd: '#6b7a8c', hemiInt: 1.32, sunCol: '#fff6e3', sunInt: 1.9, winEm: 0.25, pCol: '#ffffff', pOp: 0.35 },
+  { id: 'sunset', label: '골든 아워', bg: '#d99e82', fog: 0.012, hemiSky: '#ffd3b0', hemiGnd: '#4f3a47', hemiInt: 1.05, sunCol: '#ff9b54', sunInt: 2.1, winEm: 0.65, pCol: '#ffd08a', pOp: 0.55 }
+];
+let moodIdx = 0;
+
+scene.background = new THREE.Color(MOODS[0].bg);
+scene.fog = new THREE.FogExp2(MOODS[0].bg, MOODS[0].fog);
+
+const cityRadius = Math.max(10, 7.5 + Math.sqrt(ownersSorted.length) * 3.8);
+const aspectBoost = Math.max(1, 1.32 / Math.max(0.55, window.innerWidth / window.innerHeight));
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
+const DEFAULT_CAM_POS = new THREE.Vector3(cityRadius * 1.15 * aspectBoost, cityRadius * 0.92 * aspectBoost, cityRadius * 1.55 * aspectBoost);
+const DEFAULT_TARGET = new THREE.Vector3(0, 4.2, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 6;
+controls.maxDistance = cityRadius * 3.8;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.35;
+
+const hemiLight = new THREE.HemisphereLight('#3b5785', '#121826', 0.85);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#85b8ff', 0.9);
+sunLight.position.set(18, 28, 16);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+const sd = cityRadius + 10;
+sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// City Plaza Island + Waterfront + Roads
+const cityGroup = new THREE.Group();
+scene.add(cityGroup);
+
+const baseR = cityRadius + 4.5;
+const water = new THREE.Mesh(
+  new THREE.CylinderGeometry(baseR + 5, baseR + 5, 0.4, 64),
+  new THREE.MeshStandardMaterial({ color: '#1b3854', roughness: 0.22, metalness: 0.45 })
+);
+water.position.y = -0.65;
+water.receiveShadow = true;
+cityGroup.add(water);
+
+const plaza = new THREE.Mesh(
+  new THREE.BoxGeometry(baseR * 1.65, 0.9, baseR * 1.65),
+  new THREE.MeshStandardMaterial({ color: '#2b3444', roughness: 0.88, metalness: 0.1 })
+);
+plaza.position.y = -0.25;
+plaza.receiveShadow = true;
+cityGroup.add(plaza);
+
+// Subtle glowing street grid lines
+const roadMat = new THREE.MeshStandardMaterial({ color: '#39465c', roughness: 0.9 });
+for (let i = -1; i <= 1; i += 2) {
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(baseR * 1.62, 0.04, 1.05), roadMat);
+  r1.position.set(0, 0.22, i * 4.2);
+  r1.receiveShadow = true;
+  cityGroup.add(r1);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.04, baseR * 1.62), roadMat);
+  r2.position.set(i * 4.2, 0.22, 0);
+  r2.receiveShadow = true;
+  cityGroup.add(r2);
+}
+
+// Build Skyscrapers (one per owner)
+const TOWER_PALETTES = ['#324056', '#2b3d4f', '#3d485e', '#2d4454', '#3f3d56', '#334a54'];
+const towerRecords = [];
+const interactiveMeshes = [];
+const windowEntries = [];
+const beaconEntries = [];
+
+const cols = Math.ceil(Math.sqrt(ownersSorted.length));
+const spacing = 5.4;
+
+ownersSorted.forEach((owner, idx) => {
+  const repos = owner.repos || [];
+  const count = repos.length;
+  const col = idx % cols;
+  const row = Math.floor(idx / cols);
+  const rowsTotal = Math.ceil(ownersSorted.length / cols);
+  const bx = (col - (cols - 1) / 2) * spacing + (hashStr(owner.name + 'x') - 0.5) * 0.6;
+  const bz = (row - (rowsTotal - 1) / 2) * spacing + (hashStr(owner.name + 'z') - 0.5) * 0.6;
+
+  const floors = Math.max(3, Math.ceil(count / 4) + 1);
+  const towerH = Math.min(18, 2.2 + floors * 0.72);
+  const towerW = 2.2 + Math.min(1.1, Math.sqrt(count) * 0.14);
+  const towerD = 2.2 + Math.min(1.1, Math.sqrt(count) * 0.14);
+
+  const tGroup = new THREE.Group();
+  tGroup.position.set(bx, 0.22, bz);
+  cityGroup.add(tGroup);
+
+  const bMat = new THREE.MeshStandardMaterial({
+    color: TOWER_PALETTES[idx % TOWER_PALETTES.length],
+    roughness: 0.48, metalness: 0.35
+  });
+
+  // Podium + Main Shaft + Crown Setback
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(towerW + 0.36, 0.7, towerD + 0.36), bMat);
+  podium.position.y = 0.35;
+  podium.castShadow = true; podium.receiveShadow = true;
+  tGroup.add(podium);
+
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(towerW, towerH, towerD), bMat);
+  shaft.position.y = 0.7 + towerH / 2;
+  shaft.castShadow = true; shaft.receiveShadow = true;
+  shaft.userData = { type: 'tower', owner };
+  tGroup.add(shaft);
+  interactiveMeshes.push(shaft);
+
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(towerW * 0.72, 0.65, towerD * 0.72), bMat);
+  crown.position.y = 0.7 + towerH + 0.32;
+  crown.castShadow = true;
+  tGroup.add(crown);
+
+  // Interactive Repo Windows around all 4 sides
+  const winW = 0.34, winH = 0.36, winD = 0.06;
+  const winGeo = new THREE.BoxGeometry(winW, winH, winD);
+  const perSide = Math.max(1, Math.floor((towerW - 0.5) / 0.56));
+  const perFloor = perSide * 4;
+
+  repos.forEach((repo, rIdx) => {
+    const floorIdx = Math.floor(rIdx / perFloor);
+    const slot = rIdx % perFloor;
+    const side = Math.floor(slot / perSide);
+    const colInSide = slot % perSide;
+    const y = 1.25 + (floorIdx / Math.max(1, Math.ceil(count / perFloor))) * (towerH - 1.1);
+    const offset = (colInSide - (perSide - 1) / 2) * 0.56;
+
+    const isPriv = Boolean(repo.private);
+    const isArch = Boolean(repo.archived);
+    const baseCol = isPriv ? new THREE.Color('#476282') : isArch ? new THREE.Color('#d69854') : new THREE.Color('#ffe085');
+    const wMat = new THREE.MeshStandardMaterial({
+      color: baseCol, emissive: baseCol, emissiveIntensity: isPriv ? 0.22 : 0.95,
+      roughness: 0.2, metalness: 0.1
+    });
+    const wMesh = new THREE.Mesh(winGeo, wMat);
+    if (side === 0) wMesh.position.set(offset, y, towerD / 2 + 0.02);
+    else if (side === 1) { wMesh.position.set(towerW / 2 + 0.02, y, offset); wMesh.rotation.y = Math.PI / 2; }
+    else if (side === 2) wMesh.position.set(-offset, y, -towerD / 2 - 0.02);
+    else { wMesh.position.set(-towerW / 2 - 0.02, y, -offset); wMesh.rotation.y = Math.PI / 2; }
+
+    wMesh.userData = { type: 'window', owner, repo };
+    tGroup.add(wMesh);
+    interactiveMeshes.push(wMesh);
+    windowEntries.push({ mesh: wMesh, owner, repo, baseCol, isPriv });
+  });
+
+  // Rooftop Release Beacons / Observatory Domes
+  const ownerRels = releasesMap[owner.name.toLowerCase()] || [];
+  ownerRels.forEach((rel, fIdx) => {
+    const angle = (fIdx / Math.max(1, ownerRels.length)) * Math.PI * 2;
+    const rad = ownerRels.length > 1 ? 0.52 : 0;
+    const bGroup = new THREE.Group();
+    bGroup.position.set(Math.cos(angle) * rad, 0.7 + towerH + 0.65, Math.sin(angle) * rad);
+
+    const spire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.08, 0.9, 8),
+      new THREE.MeshStandardMaterial({ color: '#d8e4f5', metalness: 0.7, roughness: 0.3 })
+    );
+    spire.position.y = 0.45;
+    bGroup.add(spire);
+
+    const orbMat = new THREE.MeshStandardMaterial({
+      color: '#ffb04f', emissive: '#ff881a', emissiveIntensity: 1.3, roughness: 0.15
+    });
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 1), orbMat);
+    orb.position.y = 1.05;
+    orb.userData = { type: 'beacon', owner, release: rel };
+    bGroup.add(orb);
+
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.03, 8, 28),
+      new THREE.MeshBasicMaterial({ color: '#ffd580', transparent: true, opacity: 0.75 })
+    );
+    halo.position.y = 1.05;
+    halo.rotation.x = Math.PI / 2;
+    bGroup.add(halo);
+
+    tGroup.add(bGroup);
+    interactiveMeshes.push(orb);
+    beaconEntries.push({ orb, halo, owner, release: rel, phase: hashStr(rel.name) * 6.28 });
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'tower-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${count}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  towerRecords.push({
+    owner,
+    center: new THREE.Vector3(bx, towerH * 0.55 + 0.5, bz),
+    labelPos: new THREE.Vector3(bx, towerH + 2.4, bz),
+    labelEl,
+    releases: ownerRels
+  });
+});
+
+// Floating city lights / sky dust
+const pCount = 90;
+const pPos = new Float32Array(pCount * 3);
+for (let i = 0; i < pCount; i++) {
+  pPos[i * 3] = (hashStr(`cx${i}`) - 0.5) * (baseR * 2.2);
+  pPos[i * 3 + 1] = 1.5 + hashStr(`cy${i}`) * 18;
+  pPos[i * 3 + 2] = (hashStr(`cz${i}`) - 0.5) * (baseR * 2.2);
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({ color: '#98ccff', size: 0.2, transparent: true, opacity: 0.68 });
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// UI & Camera Flight
+let activeOwner = null, beaconsOnly = false, showLabels = true, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active'; allChip.type = 'button';
+allChip.innerHTML = `도시 전체<span class="cnt">${towerRecords.length}</span>`;
+allChip.addEventListener('click', resetView);
+branchBar.appendChild(allChip);
+
+towerRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip'; chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectTower(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+const MATCH_COL = new THREE.Color('#ff6b4a');
+const DIM_COL = new THREE.Color('#273245');
+
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  const baseEm = MOODS[moodIdx].winEm;
+  windowEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    if (beaconsOnly || !ownerMatch || (q && !textMatch)) {
+      e.mesh.material.color.copy(DIM_COL);
+      e.mesh.material.emissive.copy(DIM_COL);
+      e.mesh.material.emissiveIntensity = 0.05;
+    } else if (q && textMatch) {
+      e.mesh.material.color.copy(MATCH_COL);
+      e.mesh.material.emissive.copy(MATCH_COL);
+      e.mesh.material.emissiveIntensity = 1.4;
+    } else {
+      e.mesh.material.color.copy(e.baseCol);
+      e.mesh.material.emissive.copy(e.baseCol);
+      e.mesh.material.emissiveIntensity = e.isPriv ? baseEm * 0.25 : baseEm;
+    }
+  });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectTower(ownerName) {
+  const rec = towerRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName;
+  setActiveChip(ownerName);
+  applyHighlights();
+
+  const dir = rec.center.clone().setY(0);
+  if (dir.lengthSq() < 0.1) dir.set(1, 0, 1);
+  dir.normalize();
+  flyTo(rec.center.clone().add(dir.multiplyScalar(9.5)).add(new THREE.Vector3(0, 4.2, 0)), rec.center);
+  controls.autoRotate = false;
+  document.getElementById('btn-orbit').classList.remove('is-active');
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `🏙️ ${rec.owner.name}`;
+
+  let html = `
+    <div>
+      <span class="meta-tag">창문 ${repos.length}개</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-gold">전망대 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>✨ ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '비공개 창문 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-w-idx="${i}" type="button"><span>${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => btn.addEventListener('click', () => openBeacon(rec.owner, rec.releases[Number(btn.dataset.rIdx)])));
+  inspBody.querySelectorAll('[data-w-idx]').forEach(btn => btn.addEventListener('click', () => openWindow(rec.owner, repos[Number(btn.dataset.wIdx)])));
+}
+
+function openWindow(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '비공개 창문 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 저장소</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 블라인드 창문으로 표현되며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-tower" type="button">← ${escapeHtml(owner.name)} 빌딩 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = repo.name;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-tower" type="button">← ${escapeHtml(owner.name)} 빌딩 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-tower')?.addEventListener('click', () => selectTower(owner.name));
+}
+
+function openBeacon(owner, rel) {
+  inspTitle.textContent = `✨ ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-gold">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">빌딩 옥상 전망대를 밝히는 외부 출시 프로젝트입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-tower" type="button">← ${escapeHtml(owner.name)} 빌딩 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-tower')?.addEventListener('click', () => selectTower(owner.name));
+}
+
+function resetView() {
+  activeOwner = null; setActiveChip(null); applyHighlights();
+  inspector.hidden = true; flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length > 0) {
+    const d = hits[0].object.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'beacon') tooltip.innerHTML = `✨ ${escapeHtml(d.release.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.release.kind || '출시작')}</small>`;
+    else if (d.type === 'window') tooltip.innerHTML = `${escapeHtml(d.repo.private ? '비공개 창문 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개' : d.repo.archived ? '아카이브' : '공개 저장소'}</small>`;
+    else tooltip.innerHTML = `🏙️ ${escapeHtml(d.owner.name)}<small>저장소 ${d.owner.repos.length}개</small>`;
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'beacon') openBeacon(d.owner, d.release);
+  else if (d.type === 'window') openWindow(d.owner, d.repo);
+  else if (d.type === 'tower') selectTower(d.owner.name);
+});
+
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-orbit').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.currentTarget.classList.toggle('is-active', controls.autoRotate); });
+document.getElementById('btn-beacons').addEventListener('click', e => { beaconsOnly = !beaconsOnly; e.currentTarget.classList.toggle('is-active', beaconsOnly); applyHighlights(); });
+document.getElementById('btn-labels').addEventListener('click', e => { showLabels = !showLabels; e.currentTarget.classList.toggle('is-active', showLabels); document.getElementById('labels-layer').style.display = showLabels ? '' : 'none'; });
+document.getElementById('btn-mood').addEventListener('click', e => {
+  moodIdx = (moodIdx + 1) % MOODS.length;
+  const m = MOODS[moodIdx];
+  document.body.dataset.mood = m.id;
+  e.currentTarget.textContent = m.label;
+  scene.background = new THREE.Color(m.bg);
+  scene.fog = new THREE.FogExp2(m.bg, m.fog);
+  hemiLight.color.set(m.hemiSky); hemiLight.groundColor.set(m.hemiGnd); hemiLight.intensity = m.hemiInt;
+  sunLight.color.set(m.sunCol); sunLight.intensity = m.sunInt;
+  pMat.color.set(m.pCol); pMat.opacity = m.pOp;
+  applyHighlights();
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.045);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  beaconEntries.forEach(b => {
+    b.orb.rotation.y = t * 1.1 + b.phase;
+    b.halo.rotation.z = t * 0.8;
+    b.halo.scale.setScalar(1 + Math.sin(t * 2.2 + b.phase) * 0.12);
+  });
+  particles.rotation.y = t * 0.025;
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    towerRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${((projVec.x * 0.5 + 0.5) * window.innerWidth).toFixed(1)}px`;
+      rec.labelEl.style.top = `${((-projVec.y * 0.5 + 0.5) * window.innerHeight).toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>

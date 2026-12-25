@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>항해 일지 · 바다 위 섬과 배로 떠나는 3D 항해</title>
+<style>
+  :root {
+    --bg-ui: rgba(248, 252, 254, 0.86);
+    --bg-ui-solid: #f8fcfe;
+    --ink: #163042;
+    --muted: #4b697c;
+    --edge: rgba(96, 144, 174, 0.34);
+    --accent: #1a6b8a;
+    --gold: #d98224;
+    --shadow: 0 10px 30px rgba(18, 44, 62, 0.14);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body[data-mood="sunset"] {
+    --bg-ui: rgba(255, 246, 236, 0.86);
+    --bg-ui-solid: #fff6ec;
+    --ink: #38231e;
+    --muted: #76554b;
+    --edge: rgba(178, 122, 102, 0.34);
+    --accent: #c05830;
+    --gold: #eb8e28;
+  }
+  body[data-mood="night"] {
+    --bg-ui: rgba(10, 22, 34, 0.84);
+    --bg-ui-solid: #0a1622;
+    --ink: #eaf5ff;
+    --muted: #92b0c8;
+    --edge: rgba(120, 182, 228, 0.26);
+    --accent: #5ec2e6;
+    --gold: #ffca63;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #cbe3f0; color: var(--ink); }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10; max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+  .back-link { font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge); }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--edge); background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(470px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--bg-ui); backdrop-filter: blur(10px); color: var(--ink);
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body[data-mood="night"] .btn.is-active { color: #081824; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px); overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); border: 1px solid var(--edge);
+    border-radius: 999px; box-shadow: var(--shadow); scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(96, 154, 186, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body[data-mood="night"] .chip.is-active { color: #081824; }
+  .chip .cnt { opacity: .68; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column; background: var(--bg-ui); backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag { display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(96, 154, 186, 0.18); color: var(--ink); }
+  .inspector .meta-tag.is-gold { background: rgba(235, 148, 42, 0.24); color: var(--gold); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body[data-mood="night"] .inspector .open-link { color: #081824; }
+  .inspector .sub-btn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .inspector .repo-list { margin: 12px 0 0; padding: 0; list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+    padding: 6px 9px; border-radius: 8px; border: 1px solid transparent; background: rgba(96, 154, 186, 0.1);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-gold { background: rgba(235, 148, 42, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none; background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word; transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .island-label {
+    position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink); border: 1px solid var(--edge);
+    font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.12);
+  }
+  .island-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9; display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px; background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body data-mood="day">
+<div id="canvas-wrap" aria-label="바다 위 섬과 항해하는 배 3D"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D VOYAGE</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">항해 일지</h1>
+  <p class="subtitle" id="subtitle">섬과 배, 등대가 어우러지는 3D 항해</p>
+  <p class="summary" id="summary">항로를 펼치는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="섬(조직) 또는 배(저장소) 검색..." aria-label="항해 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">군도 전체</button>
+  <button class="btn is-active" id="btn-orbit" type="button">자동 회전</button>
+  <button class="btn" id="btn-lighthouses" type="button">등대만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">항구 이름표</button>
+  <button class="btn" id="btn-mood" type="button">푸른 바다</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#fdf8ee"></i>공개 범선</span>
+  <span><i class="dot" style="background:#385069"></i>비공개(익명)</span>
+  <span><i class="dot" style="background:#f06d42"></i>출시작 등대</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="항구 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 바다 위 3D 항해 일지`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) { try { return await fetchGithubLive(ghUser); } catch {} }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) return JSON.parse(embedded.textContent);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967295;
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releasesMap = data.releases || {};
+const ownersSorted = [...(data.owners || [])].sort((a, b) => (b.repos?.length || 0) - (a.repos?.length || 0));
+
+document.title = `${meta.title || '항해 일지'} · 바다 위 섬과 배로 떠나는 3D 항해`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D VOYAGE`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 항해 일지` : '항해 일지';
+document.getElementById('subtitle').textContent = meta.subtitle || '섬과 배, 등대가 어우러지는 3D 항해';
+
+const allRepos = ownersSorted.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalLighthouses = Object.values(releasesMap).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '항해사'} · 섬 ${ownersSorted.length}곳 · 범선(저장소) ${allRepos.length}척(비공개 ${privCount}) · 등대 ${totalLighthouses}기`;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+
+const MOODS = [
+  { id: 'day', label: '푸른 바다', bg: '#cce4f2', fog: 0.0085, ocean: '#2d7da3', hemiSky: '#eef8ff', hemiGnd: '#2b5e75', hemiInt: 1.3, sunCol: '#fff7e2', sunInt: 1.9, beamOp: 0.22 },
+  { id: 'sunset', label: '노을 항해', bg: '#e8b594', fog: 0.01, ocean: '#2c5875', hemiSky: '#ffd8b8', hemiGnd: '#4c3e4f', hemiInt: 1.05, sunCol: '#ff9654', sunInt: 2.1, beamOp: 0.42 },
+  { id: 'night', label: '별빛 항해', bg: '#081524', fog: 0.012, ocean: '#0f2d45', hemiSky: '#2e4e6e', hemiGnd: '#0a1826', hemiInt: 0.72, sunCol: '#95c4e8', sunInt: 0.75, beamOp: 0.62 }
+];
+let moodIdx = 0;
+
+scene.background = new THREE.Color(MOODS[0].bg);
+scene.fog = new THREE.FogExp2(MOODS[0].bg, MOODS[0].fog);
+
+const seaRadius = Math.max(15, 11 + Math.sqrt(ownersSorted.length) * 4.8);
+const aspectBoost = Math.max(1, 1.3 / Math.max(0.55, window.innerWidth / window.innerHeight));
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 280);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, seaRadius * 0.75 * aspectBoost, seaRadius * 1.75 * aspectBoost);
+const DEFAULT_TARGET = new THREE.Vector3(0, 1.2, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 6;
+controls.maxDistance = seaRadius * 3.6;
+controls.maxPolarAngle = Math.PI * 0.475;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.28;
+
+const hemiLight = new THREE.HemisphereLight('#eef8ff', '#2b5e75', 1.3);
+scene.add(hemiLight);
+const sunLight = new THREE.DirectionalLight('#fff7e2', 1.9);
+sunLight.position.set(22, 28, 18);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+const sd = seaRadius + 10;
+sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// Animated 3D Ocean Surface
+const oceanGeo = new THREE.PlaneGeometry(240, 240, 64, 64);
+oceanGeo.rotateX(-Math.PI / 2);
+const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
+for (let i = 0; i < oceanBaseY.length; i++) oceanBaseY[i] = oceanGeo.attributes.position.getY(i);
+const oceanMat = new THREE.MeshStandardMaterial({
+  color: '#2d7da3', roughness: 0.28, metalness: 0.18, flatShading: true
+});
+const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+oceanMesh.receiveShadow = true;
+scene.add(oceanMesh);
+
+// Islands, Sailing Boats & Lighthouses
+const seaGroup = new THREE.Group();
+scene.add(seaGroup);
+
+const sandMat = new THREE.MeshStandardMaterial({ color: '#e8d4a6', roughness: 0.92 });
+const grassMat = new THREE.MeshStandardMaterial({ color: '#6ea365', roughness: 0.9 });
+const hullMat = new THREE.MeshStandardMaterial({ color: '#7a4f30', roughness: 0.85 });
+const mastMat = new THREE.MeshStandardMaterial({ color: '#543822', roughness: 0.9 });
+const lhWhite = new THREE.MeshStandardMaterial({ color: '#f7f3eb', roughness: 0.7 });
+const lhRed = new THREE.MeshStandardMaterial({ color: '#d95338', roughness: 0.65 });
+const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe594', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+
+const islandRecords = [];
+const interactiveMeshes = [];
+const shipEntries = [];
+const lighthouseEntries = [];
+const GOLDEN_ANGLE = 2.399963229728653;
+
+ownersSorted.forEach((owner, idx) => {
+  const repos = owner.repos || [];
+  const count = repos.length;
+  const islandR = 2.1 + Math.min(2.4, Math.sqrt(count) * 0.36);
+
+  let ix = 0, iz = 0;
+  if (ownersSorted.length > 1) {
+    const ringR = idx === 0 && ownersSorted.length > 3 ? 0 : 7.2 + Math.sqrt(idx) * 5.2;
+    const ang = idx * GOLDEN_ANGLE + 0.5;
+    ix = Math.cos(ang) * ringR;
+    iz = Math.sin(ang) * ringR;
+  }
+
+  const iGroup = new THREE.Group();
+  iGroup.position.set(ix, 0, iz);
+  seaGroup.add(iGroup);
+
+  // Sandy beach base + Lush hill + Wooden pier
+  const beach = new THREE.Mesh(new THREE.CylinderGeometry(islandR * 0.92, islandR * 1.18, 0.75, 24), sandMat);
+  beach.position.y = 0.15;
+  beach.castShadow = true; beach.receiveShadow = true;
+  beach.userData = { type: 'island', owner };
+  iGroup.add(beach);
+  interactiveMeshes.push(beach);
+
+  const hill = new THREE.Mesh(new THREE.ConeGeometry(islandR * 0.8, 1.3 + islandR * 0.35, 16), grassMat);
+  hill.position.y = 0.55 + (1.3 + islandR * 0.35) * 0.38;
+  hill.castShadow = true; hill.receiveShadow = true;
+  hill.userData = { type: 'island', owner };
+  iGroup.add(hill);
+  interactiveMeshes.push(hill);
+
+  const pier = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 1.5), hullMat);
+  pier.position.set(0, 0.28, islandR * 0.95);
+  pier.castShadow = true;
+  iGroup.add(pier);
+
+  // Orbiting 3D Sailboats (repos)
+  const sailPalette = ['#fdf9f0', '#a9e2e8', '#ffe3a3', '#d9f2d0'];
+  repos.forEach((repo, rIdx) => {
+    const orbitR = islandR + 1.35 + (rIdx % 3) * 0.78 + hashStr(repo.name + rIdx) * 0.4;
+    const startAng = (rIdx / Math.max(1, count)) * Math.PI * 2 + idx;
+    const speed = (0.14 + hashStr(repo.name) * 0.12) * (rIdx % 2 === 0 ? 1 : -1);
+
+    const boat = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.72), hullMat);
+    hull.position.y = 0.1;
+    hull.castShadow = true;
+    boat.add(hull);
+
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.78, 6), mastMat);
+    mast.position.y = 0.52;
+    boat.add(mast);
+
+    const sailCol = repo.private ? new THREE.Color('#385069') : repo.archived ? new THREE.Color('#c79458') : new THREE.Color(sailPalette[rIdx % sailPalette.length]);
+    const sailMat = new THREE.MeshStandardMaterial({ color: sailCol, roughness: 0.75, side: THREE.DoubleSide });
+    const sailGeo = new THREE.ConeGeometry(0.32, 0.65, 3);
+    const sail = new THREE.Mesh(sailGeo, sailMat);
+    sail.position.set(0, 0.52, 0.05);
+    sail.scale.set(0.28, 1, 1.15);
+    sail.castShadow = true;
+    sail.userData = { type: 'ship', owner, repo };
+    boat.add(sail);
+    hull.userData = { type: 'ship', owner, repo };
+
+    iGroup.add(boat);
+    interactiveMeshes.push(sail, hull);
+    shipEntries.push({ group: boat, sail, owner, repo, baseCol: sailCol, orbitR, startAng, speed, phase: hashStr(repo.name + rIdx) * 6.28 });
+  });
+
+  // Lighthouses for Releases
+  const ownerRels = releasesMap[owner.name.toLowerCase()] || [];
+  ownerRels.forEach((rel, lIdx) => {
+    const la = (lIdx / Math.max(1, ownerRels.length)) * Math.PI * 2;
+    const lr = ownerRels.length > 1 ? islandR * 0.36 : 0;
+    const lhGroup = new THREE.Group();
+    lhGroup.position.set(Math.cos(la) * lr, 0.52 + islandR * 0.28, Math.sin(la) * lr);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 1.0, 12), lhWhite);
+    base.position.y = 0.5; base.castShadow = true;
+    base.userData = { type: 'lighthouse', owner, release: rel };
+    lhGroup.add(base);
+
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.21, 0.48, 12), lhRed);
+    stripe.position.y = 1.24; stripe.castShadow = true;
+    stripe.userData = { type: 'lighthouse', owner, release: rel };
+    lhGroup.add(stripe);
+
+    const lamp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.15, 0.15, 0.26, 12),
+      new THREE.MeshStandardMaterial({ color: '#ffdf80', emissive: '#ffaa2b', emissiveIntensity: 1.4 })
+    );
+    lamp.position.y = 1.6;
+    lamp.userData = { type: 'lighthouse', owner, release: rel };
+    lhGroup.add(lamp);
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.28, 12), lhRed);
+    roof.position.y = 1.86;
+    lhGroup.add(roof);
+
+    // Rotating light beam
+    const beamPivot = new THREE.Group();
+    beamPivot.position.y = 1.6;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.75, 4.6, 14, 1, true), beamMat);
+    cone.rotation.z = Math.PI / 2;
+    cone.position.x = 2.3;
+    beamPivot.add(cone);
+    lhGroup.add(beamPivot);
+
+    iGroup.add(lhGroup);
+    interactiveMeshes.push(base, stripe, lamp);
+    lighthouseEntries.push({ beamPivot, owner, release: rel, phase: hashStr(rel.name) * 6.28 });
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'island-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${count}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  islandRecords.push({
+    owner,
+    center: new THREE.Vector3(ix, 1.2, iz),
+    labelPos: new THREE.Vector3(ix, 3.6 + islandR * 0.4, iz),
+    labelEl,
+    releases: ownerRels
+  });
+});
+
+// UI & Camera Flight
+let activeOwner = null, lighthousesOnly = false, showLabels = true, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active'; allChip.type = 'button';
+allChip.innerHTML = `군도 전체<span class="cnt">${islandRecords.length}</span>`;
+allChip.addEventListener('click', resetView);
+branchBar.appendChild(allChip);
+
+islandRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip'; chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectIsland(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+const MATCH_COL = new THREE.Color('#ff7043');
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  shipEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    if (lighthousesOnly) { e.group.visible = false; return; }
+    e.group.visible = true;
+    if (q && textMatch) {
+      e.sail.material.color.copy(MATCH_COL);
+      e.sail.material.opacity = 1; e.sail.material.transparent = false;
+    } else if (!ownerMatch || (q && !textMatch)) {
+      e.sail.material.color.copy(e.baseCol);
+      e.sail.material.transparent = true; e.sail.material.opacity = 0.22;
+    } else {
+      e.sail.material.color.copy(e.baseCol);
+      e.sail.material.transparent = false; e.sail.material.opacity = 1;
+    }
+  });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectIsland(ownerName) {
+  const rec = islandRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName; setActiveChip(ownerName); applyHighlights();
+
+  const dir = rec.center.clone().setY(0);
+  if (dir.lengthSq() < 0.1) dir.set(0.5, 0, 1);
+  dir.normalize();
+  flyTo(rec.center.clone().add(dir.multiplyScalar(10.5)).add(new THREE.Vector3(0, 5.2, 0)), rec.center);
+  controls.autoRotate = false;
+  document.getElementById('btn-orbit').classList.remove('is-active');
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `⛵ ${rec.owner.name}`;
+  let html = `
+    <div>
+      <span class="meta-tag">범선 ${repos.length}척</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-gold">등대 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>🗼 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '비공개 범선 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-s-idx="${i}" type="button"><span>⛵ ${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => btn.addEventListener('click', () => openLighthouse(rec.owner, rec.releases[Number(btn.dataset.rIdx)])));
+  inspBody.querySelectorAll('[data-s-idx]').forEach(btn => btn.addEventListener('click', () => openShip(rec.owner, repos[Number(btn.dataset.sIdx)])));
+}
+
+function openShip(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '⛵ 비공개 범선 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 저장소</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 익명 범선으로 항해하며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-island" type="button">← ${escapeHtml(owner.name)} 섬 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = `⛵ ${repo.name}`;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-island" type="button">← ${escapeHtml(owner.name)} 섬 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-island')?.addEventListener('click', () => selectIsland(owner.name));
+}
+
+function openLighthouse(owner, rel) {
+  inspTitle.textContent = `🗼 ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-gold">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">바다의 항로를 밝히는 등대로 세워진 외부 출시작입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-island" type="button">← ${escapeHtml(owner.name)} 섬 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-island')?.addEventListener('click', () => selectIsland(owner.name));
+}
+
+function resetView() {
+  activeOwner = null; setActiveChip(null); applyHighlights();
+  inspector.hidden = true; flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length > 0) {
+    const d = hits[0].object.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'lighthouse') tooltip.innerHTML = `🗼 ${escapeHtml(d.release.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.release.kind || '출시작')}</small>`;
+    else if (d.type === 'ship') tooltip.innerHTML = `⛵ ${escapeHtml(d.repo.private ? '비공개 범선 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개' : d.repo.archived ? '아카이브' : '공개 저장소'}</small>`;
+    else tooltip.innerHTML = `🏝️ ${escapeHtml(d.owner.name)}<small>저장소 ${d.owner.repos.length}개</small>`;
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'lighthouse') openLighthouse(d.owner, d.release);
+  else if (d.type === 'ship') openShip(d.owner, d.repo);
+  else if (d.type === 'island') selectIsland(d.owner.name);
+});
+
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-orbit').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.currentTarget.classList.toggle('is-active', controls.autoRotate); });
+document.getElementById('btn-lighthouses').addEventListener('click', e => { lighthousesOnly = !lighthousesOnly; e.currentTarget.classList.toggle('is-active', lighthousesOnly); applyHighlights(); });
+document.getElementById('btn-labels').addEventListener('click', e => { showLabels = !showLabels; e.currentTarget.classList.toggle('is-active', showLabels); document.getElementById('labels-layer').style.display = showLabels ? '' : 'none'; });
+document.getElementById('btn-mood').addEventListener('click', e => {
+  moodIdx = (moodIdx + 1) % MOODS.length;
+  const m = MOODS[moodIdx];
+  document.body.dataset.mood = m.id;
+  e.currentTarget.textContent = m.label;
+  scene.background = new THREE.Color(m.bg);
+  scene.fog = new THREE.FogExp2(m.bg, m.fog);
+  oceanMat.color.set(m.ocean);
+  hemiLight.color.set(m.hemiSky); hemiLight.groundColor.set(m.hemiGnd); hemiLight.intensity = m.hemiInt;
+  sunLight.color.set(m.sunCol); sunLight.intensity = m.sunInt;
+  beamMat.opacity = m.beamOp;
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.045);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+
+  // Gentle ocean waves
+  const pos = oceanGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, Math.sin(x * 0.14 + t * 1.1) * 0.14 + Math.cos(z * 0.14 + t * 0.9) * 0.12);
+  }
+  pos.needsUpdate = true;
+
+  // Sailing ships orbiting their home islands
+  shipEntries.forEach(s => {
+    const a = s.startAng + t * s.speed;
+    s.group.position.set(Math.cos(a) * s.orbitR, 0.06 + Math.sin(t * 2.2 + s.phase) * 0.07, Math.sin(a) * s.orbitR);
+    s.group.rotation.y = -a + (s.speed > 0 ? 0 : Math.PI);
+    s.group.rotation.z = Math.sin(t * 2.0 + s.phase) * 0.08;
+  });
+
+  // Rotating lighthouse beams
+  lighthouseEntries.forEach(l => { l.beamPivot.rotation.y = t * 0.85 + l.phase; });
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    islandRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${((projVec.x * 0.5 + 0.5) * window.innerWidth).toFixed(1)}px`;
+      rec.labelEl.style.top = `${((-projVec.y * 0.5 + 0.5) * window.innerHeight).toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>
