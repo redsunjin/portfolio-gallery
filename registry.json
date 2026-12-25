@@ -11,45 +11,45 @@
       "status": "live",
       "category": "3D",
       "tags": ["three.js", "3d", "nature", "interactive", "single-file"],
-      "author": "redsunjin",
+      "author": "portfolio-gallery",
       "entry": "./themes/tree-3d/index.html",
       "description": "하나의 나무에 계정·조직은 큰 가지, 저장소는 잎, 외부 출시작은 빛나는 열매로 피어나는 3D 인터랙티브 포트폴리오입니다."
     },
     {
       "id": "forest-2d",
       "title": "숲",
-      "subtitle": "조직별 나무가 모여 이루는 숲",
+      "subtitle": "조직별 나무가 모여 이루는 3D 숲",
       "icon": "🌲",
-      "status": "planned",
-      "category": "2D SVG",
-      "tags": ["svg", "2d", "lightweight", "nature"],
-      "author": "redsunjin",
-      "entry": "https://redsunjin.github.io/.github/forest.html",
-      "description": "각 계정과 조직을 독립된 나무로 배치하고 시점을 좌우로 회전하며 탐색하는 초경량 2D SVG 테마입니다."
+      "status": "live",
+      "category": "3D Diorama",
+      "tags": ["three.js", "3d", "forest", "diorama", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/forest-2d/index.html",
+      "description": "각 계정과 조직이 독립된 3D 나무로 자라나 언덕과 시냇물이 흐르는 숲 디오라마를 이루고, 낮·노을·반딧불 밤 모드로 산책하듯 탐색하는 테마입니다."
     },
     {
       "id": "constellation",
       "title": "별자리",
-      "subtitle": "밤하늘에 수놓은 작업의 궤적",
+      "subtitle": "3D 밤하늘 천구에 수놓은 작업의 궤적",
       "icon": "✨",
-      "status": "idea",
-      "category": "Canvas / 3D",
-      "tags": ["space", "constellation", "canvas"],
-      "author": "community",
-      "entry": "",
-      "description": "조직을 별자리, 저장소를 별, 출시작을 빛나는 행성으로 연결해 탐색하는 테마입니다. PR을 기다립니다."
+      "status": "live",
+      "category": "3D Observatory",
+      "tags": ["three.js", "3d", "space", "constellation", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/constellation/index.html",
+      "description": "황동 천구의 고리 아래 조직을 3D 별자리, 저장소를 빛나는 별, 출시작을 고리 달린 행성으로 수놓아 360도로 항해하는 우주 테마입니다."
     },
     {
       "id": "bookshelf",
       "title": "서재",
-      "subtitle": "한 권씩 꺼내 보는 프로젝트 기록",
+      "subtitle": "한 권씩 꺼내 보는 3D 프로젝트 서재",
       "icon": "📚",
-      "status": "idea",
-      "category": "Editorial / 2D",
-      "tags": ["books", "editorial", "archive"],
-      "author": "community",
-      "entry": "",
-      "description": "조직별 책장에 저장소를 책으로 꽂아두고 클릭해 README와 출시작을 펼쳐보는 서재 테마입니다."
+      "status": "live",
+      "category": "3D Library",
+      "tags": ["three.js", "3d", "books", "editorial", "single-file"],
+      "author": "portfolio-gallery",
+      "entry": "./themes/bookshelf/index.html",
+      "description": "따뜻한 원목 3D 책장 칸에 저장소를 책으로, 출시작을 앞면 표지 에디션으로 전시해 마우스로 꺼내 펼쳐보는 인터랙티브 서재 테마입니다."
     }
   ]
 }

@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숲 · 조직별 나무가 모여 이루는 3D 숲</title>
+<style>
+  :root {
+    --bg-ui: rgba(252, 249, 238, 0.86);
+    --bg-ui-solid: #fcf9ee;
+    --ink: #1e3326;
+    --muted: #4f6657;
+    --edge: rgba(120, 142, 118, 0.35);
+    --accent: #2c6e49;
+    --fruit: #d97724;
+    --shadow: 0 10px 30px rgba(24, 42, 30, 0.12);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body[data-mood="sunset"] {
+    --bg-ui: rgba(255, 245, 234, 0.86);
+    --bg-ui-solid: #fff5ea;
+    --ink: #36221b;
+    --muted: #745245;
+    --edge: rgba(168, 114, 92, 0.34);
+    --accent: #b8562e;
+    --fruit: #e88424;
+  }
+  body[data-mood="night"] {
+    --bg-ui: rgba(16, 26, 23, 0.84);
+    --bg-ui-solid: #101a17;
+    --ink: #edf4ee;
+    --muted: #9ab3a3;
+    --edge: rgba(154, 194, 165, 0.24);
+    --accent: #6cc58b;
+    --fruit: #ffb454;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #e6efe2; color: var(--ink);
+  }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 16px;
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+  .back-link {
+    font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none;
+    padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge);
+  }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px;
+    border-radius: 9px; border: 1px solid var(--edge);
+    background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+    max-width: min(460px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--edge); background: var(--bg-ui);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body[data-mood="night"] .btn.is-active { color: #0e1c14; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px);
+    overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 999px; box-shadow: var(--shadow);
+    scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(120, 150, 125, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body[data-mood="night"] .chip.is-active { color: #0e1c14; }
+  .chip .cnt { opacity: .68; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column;
+    background: var(--bg-ui); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag {
+    display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; background: rgba(120, 150, 125, 0.18); color: var(--ink);
+  }
+  .inspector .meta-tag.is-fruit { background: rgba(236, 158, 88, 0.25); color: var(--fruit); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none;
+    font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body[data-mood="night"] .inspector .open-link { color: #0e1c14; }
+  .inspector .sub-btn {
+    margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--edge); background: transparent;
+    color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .inspector .repo-list {
+    margin: 12px 0 0; padding: 0; list-style: none;
+    overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px;
+  }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; text-align: left; padding: 6px 9px; border-radius: 8px;
+    border: 1px solid transparent; background: rgba(120, 150, 125, 0.08);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .75; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-fruit { background: rgba(236, 158, 88, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none;
+    background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px;
+    padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word;
+    transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .tree-label {
+    position: absolute; transform: translate(-50%, -50%);
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink);
+    border: 1px solid var(--edge); font-size: 11px; font-weight: 700;
+    white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.09);
+  }
+  .tree-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9;
+    display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px;
+    background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body data-mood="day">
+<div id="canvas-wrap" aria-label="조직별 나무가 모여 이루는 3D 숲"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D FOREST</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">숲</h1>
+  <p class="subtitle" id="subtitle">조직별 나무가 모여 이루는 3D 숲</p>
+  <p class="summary" id="summary">숲을 가꾸는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="나무(조직) 또는 저장소 검색..." aria-label="저장소 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">숲 전체</button>
+  <button class="btn is-active" id="btn-orbit" type="button">자동 회전</button>
+  <button class="btn" id="btn-fruits" type="button">열매만 강조</button>
+  <button class="btn is-active" id="btn-labels" type="button">나무 이름표</button>
+  <button class="btn" id="btn-mood" type="button">낮 · 봄숲</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#6eb36b"></i>공개 저장소</span>
+  <span><i class="dot" style="background:#2d5a43"></i>비공개(익명)</span>
+  <span><i class="dot" style="background:#f59e42"></i>출시작 열매</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="숲 나무 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 작업이 모여 이루는 3D 숲`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) {
+    try { return await fetchGithubLive(ghUser); } catch {}
+  }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) {
+    return JSON.parse(embedded.textContent);
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20260412);
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releases = data.releases || {};
+const ownersSorted = [...(data.owners || [])].sort((a, b) => (b.repos?.length || 0) - (a.repos?.length || 0));
+
+document.title = `${meta.title || '숲'} · 조직별 나무가 모여 이루는 3D 숲`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D FOREST`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 숲` : '숲';
+document.getElementById('subtitle').textContent = meta.subtitle || '조직별 나무가 모여 이루는 3D 숲';
+
+const allRepos = ownersSorted.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalFruits = Object.values(releases).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '개발자'} · 나무 ${ownersSorted.length}그루 · 잎(저장소) ${allRepos.length}장(비공개 ${privCount}) · 열매 ${totalFruits}개`;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+
+const MOOD_PRESETS = [
+  { id: 'day', label: '낮 · 봄숲', bg: '#e4eee0', fog: 0.011, hemiSky: '#f8faee', hemiGnd: '#597458', hemiInt: 1.28, sunCol: '#fff6e0', sunInt: 1.95, sunPos: [20, 28, 18], rimCol: '#a8d8b9', rimInt: 0.55, pCol: '#fff4a8', pOp: 0.52 },
+  { id: 'sunset', label: '노을 숲', bg: '#e9c4a6', fog: 0.013, hemiSky: '#ffdbb8', hemiGnd: '#5e4648', hemiInt: 1.05, sunCol: '#ff9e5e', sunInt: 2.1, sunPos: [-24, 13, 14], rimCol: '#c68eb8', rimInt: 0.65, pCol: '#ffd088', pOp: 0.72 },
+  { id: 'night', label: '밤 · 반딧불', bg: '#0d1917', fog: 0.015, hemiSky: '#2e4a52', hemiGnd: '#0d1a16', hemiInt: 0.72, sunCol: '#9bc4e8', sunInt: 0.85, sunPos: [-16, 24, -14], rimCol: '#69b88c', rimInt: 0.55, pCol: '#ffe678', pOp: 0.92 }
+];
+let moodIdx = 0;
+
+scene.background = new THREE.Color(MOOD_PRESETS[0].bg);
+scene.fog = new THREE.FogExp2(MOOD_PRESETS[0].bg, MOOD_PRESETS[0].fog);
+
+const groveRadius = Math.max(12, 9 + Math.sqrt(ownersSorted.length) * 4.4);
+const aspectBoost = Math.max(1, 1.28 / Math.max(0.55, window.innerWidth / window.innerHeight));
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, groveRadius * 0.78 * aspectBoost, groveRadius * 1.85 * aspectBoost);
+const DEFAULT_TARGET = new THREE.Vector3(0, 3.0, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 6;
+controls.maxDistance = groveRadius * 3.4;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.34;
+
+const hemiLight = new THREE.HemisphereLight('#f8faee', '#597458', 1.28);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#fff6e0', 1.95);
+sunLight.position.set(20, 28, 18);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 90;
+const sd = groveRadius + 10;
+sunLight.shadow.camera.left = -sd;
+sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd;
+sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+const rimLight = new THREE.DirectionalLight('#a8d8b9', 0.55);
+rimLight.position.set(-18, 12, -18);
+scene.add(rimLight);
+
+// Sculpted Meadow Diorama Island + Winding Creek
+const islandGroup = new THREE.Group();
+scene.add(islandGroup);
+
+const islandR = groveRadius + 5.5;
+const terrainGeo = new THREE.CylinderGeometry(islandR, islandR * 1.12, 2.6, 64, 1);
+const terrainMat = new THREE.MeshStandardMaterial({ color: '#8fad78', roughness: 0.94, metalness: 0.02 });
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.position.y = -1.3;
+terrain.receiveShadow = true;
+islandGroup.add(terrain);
+
+// Undulating soft meadow dome
+const meadowGeo = new THREE.SphereGeometry(islandR * 0.99, 56, 20, 0, Math.PI * 2, 0, Math.PI * 0.24);
+const meadowPos = meadowGeo.attributes.position;
+for (let i = 0; i < meadowPos.count; i++) {
+  const x = meadowPos.getX(i), z = meadowPos.getZ(i);
+  const bump = Math.sin(x * 0.24) * Math.cos(z * 0.22) * 0.35;
+  meadowPos.setY(i, meadowPos.getY(i) + bump);
+}
+meadowGeo.computeVertexNormals();
+const meadow = new THREE.Mesh(meadowGeo, new THREE.MeshStandardMaterial({ color: '#7fa469', roughness: 0.96 }));
+meadow.scale.set(1, 0.16, 1);
+meadow.position.y = -islandR * 0.115;
+meadow.receiveShadow = true;
+islandGroup.add(meadow);
+
+// Winding reflective stream across the meadow
+const creekCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-islandR * 0.86, 0.08, islandR * 0.28),
+  new THREE.Vector3(-islandR * 0.32, 0.09, islandR * 0.08),
+  new THREE.Vector3(islandR * 0.26, 0.09, -islandR * 0.12),
+  new THREE.Vector3(islandR * 0.85, 0.08, -islandR * 0.34)
+]);
+const creekGeo = new THREE.TubeGeometry(creekCurve, 44, 0.95, 8, false);
+creekGeo.scale(1, 0.14, 1);
+const creekMat = new THREE.MeshStandardMaterial({
+  color: '#6bb4c9', roughness: 0.18, metalness: 0.22, transparent: true, opacity: 0.86
+});
+const creekMesh = new THREE.Mesh(creekGeo, creekMat);
+creekMesh.position.y = 0.06;
+creekMesh.receiveShadow = true;
+islandGroup.add(creekMesh);
+
+// Pebbles, boulders & tiny wildflowers
+const rockGeo = new THREE.DodecahedronGeometry(0.42, 1);
+const rockMat = new THREE.MeshStandardMaterial({ color: '#a5a79a', roughness: 0.92 });
+for (let i = 0; i < 28; i++) {
+  const a = rand() * Math.PI * 2;
+  const r = 2 + rand() * (islandR - 3);
+  const p = new THREE.Mesh(rockGeo, rockMat);
+  p.position.set(Math.cos(a) * r, 0.1, Math.sin(a) * r);
+  p.scale.set(0.6 + rand() * 1.1, 0.35 + rand() * 0.45, 0.6 + rand() * 1.1);
+  p.rotation.y = rand() * Math.PI;
+  p.castShadow = true; p.receiveShadow = true;
+  islandGroup.add(p);
+}
+
+const flowerColors = ['#fff5cc', '#ffd6a5', '#f9c6cf', '#dceeff'];
+const flowerGeo = new THREE.SphereGeometry(0.11, 6, 5);
+for (let i = 0; i < 42; i++) {
+  const a = rand() * Math.PI * 2;
+  const r = 1.8 + rand() * (islandR - 2.5);
+  const fl = new THREE.Mesh(flowerGeo, new THREE.MeshStandardMaterial({
+    color: flowerColors[i % flowerColors.length], roughness: 0.7
+  }));
+  fl.position.set(Math.cos(a) * r, 0.16, Math.sin(a) * r);
+  islandGroup.add(fl);
+}
+
+// Tapered 3D branch helper (same craft as 그루)
+function createTaperedBranch(points, rStart, rEnd, tubularSegments = 16, radialSegments = 8) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, tubularSegments, 1, radialSegments, false);
+  const pos = geo.attributes.position;
+  const ringCount = tubularSegments + 1;
+  const vertsPerRing = radialSegments + 1;
+  const center = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < ringCount; i++) {
+    const t = i / tubularSegments;
+    curve.getPointAt(t, center);
+    const radius = rStart * (1 - t) + rEnd * t;
+    for (let j = 0; j < vertsPerRing; j++) {
+      const idx = i * vertsPerRing + j;
+      v.fromBufferAttribute(pos, idx);
+      v.sub(center).multiplyScalar(radius).add(center);
+      pos.setXYZ(idx, v.x, v.y, v.z);
+    }
+  }
+  geo.computeVertexNormals();
+  return { geo, curve };
+}
+
+function createLeafGeometry() {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.24, 0.18, 0.26, 0.55, 0, 0.85);
+  shape.bezierCurveTo(-0.26, 0.55, -0.24, 0.18, 0, 0);
+  const geo = new THREE.ShapeGeometry(shape, 5);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setZ(i, Math.abs(x) * 0.32 - y * y * 0.12);
+  }
+  geo.computeVertexNormals();
+  const pts = shape.getPoints(14).map(p => new THREE.Vector3(p.x, p.y, Math.abs(p.x) * 0.32 - p.y * p.y * 0.12));
+  const outlineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+  return { geo, outlineGeo };
+}
+
+const { geo: leafGeo, outlineGeo: leafOutlineGeo } = createLeafGeometry();
+const leafOutlineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.96 });
+const barkBaseMat = new THREE.MeshStandardMaterial({ color: '#6b4e38', roughness: 0.92, metalness: 0.03 });
+const fruitGeo = new THREE.SphereGeometry(0.25, 16, 14);
+const stemGeo = new THREE.CylinderGeometry(0.022, 0.026, 0.22, 6);
+const stemMat = new THREE.MeshStandardMaterial({ color: '#4f3825', roughness: 0.9 });
+
+const PUBLIC_COLORS = ['#6bb366', '#7ec26b', '#569f5c', '#8dc970', '#60ad6c'];
+const PRIVATE_COLOR = new THREE.Color('#2d5a43');
+const ARCHIVED_COLOR = new THREE.Color('#c99453');
+const MATCH_COLOR = new THREE.Color('#e86f3a');
+const DIM_COLOR = new THREE.Color('#5a6b5e');
+
+const forestGroup = new THREE.Group();
+scene.add(forestGroup);
+
+const maxRepos = Math.max(1, ownersSorted[0]?.repos?.length || 1);
+const GOLDEN_ANGLE = 2.399963229728653;
+
+const treeRecords = [];
+const interactiveMeshes = [];
+const leafEntries = [];
+const fruitEntries = [];
+const decoMaterials = [];
+
+// Place trees in a balanced, non-overlapping grove avoiding the creek centerline
+ownersSorted.forEach((owner, idx) => {
+  const repos = owner.repos || [];
+  const count = repos.length;
+  const weight = Math.sqrt(count) / Math.sqrt(maxRepos);
+  const scale = 0.62 + weight * 0.68;
+
+  let tx = 0, tz = 0;
+  if (ownersSorted.length === 1) {
+    tx = 0; tz = -1.5;
+  } else if (idx === 0 && ownersSorted.length > 3) {
+    tx = -1.2; tz = -2.8;
+  } else {
+    const ringR = 5.4 + Math.sqrt(idx) * 4.4;
+    const ang = idx * GOLDEN_ANGLE + 0.65;
+    tx = Math.cos(ang) * ringR;
+    tz = Math.sin(ang) * ringR;
+    // Gently push away from the diagonal creek band
+    if (Math.abs(tz + tx * 0.34) < 2.2) {
+      tz += (tz >= -tx * 0.34 ? 2.4 : -2.4);
+    }
+  }
+
+  const tGroup = new THREE.Group();
+  tGroup.position.set(tx, 0.05, tz);
+  forestGroup.add(tGroup);
+
+  const trunkH = 3.2 + scale * 3.4;
+  const leanX = (rand() - 0.5) * 0.45;
+  const leanZ = (rand() - 0.5) * 0.45;
+  const trunkPts = [
+    new THREE.Vector3(0, -0.1, 0),
+    new THREE.Vector3(leanX * 0.4, trunkH * 0.45, leanZ * 0.4),
+    new THREE.Vector3(leanX, trunkH, leanZ)
+  ];
+  const { geo: tGeo, curve: tCurve } = createTaperedBranch(trunkPts, 0.34 * scale + 0.14, 0.12 * scale + 0.06, 16, 10);
+  const bMat = barkBaseMat.clone();
+  bMat.color.offsetHSL((rand() - 0.5) * 0.03, 0, (rand() - 0.5) * 0.06);
+  const trunkMesh = new THREE.Mesh(tGeo, bMat);
+  trunkMesh.castShadow = true; trunkMesh.receiveShadow = true;
+  trunkMesh.userData = { type: 'tree', owner };
+  tGroup.add(trunkMesh);
+  interactiveMeshes.push(trunkMesh);
+
+  // Flared roots
+  for (let r = 0; r < 4; r++) {
+    const ra = (r / 4) * Math.PI * 2 + rand() * 0.5;
+    const rPts = [
+      new THREE.Vector3(Math.cos(ra) * 0.18 * scale, 0.65 * scale, Math.sin(ra) * 0.18 * scale),
+      new THREE.Vector3(Math.cos(ra) * 0.85 * scale, 0.02, Math.sin(ra) * 0.85 * scale)
+    ];
+    const { geo: rGeo } = createTaperedBranch(rPts, 0.16 * scale, 0.05, 8, 6);
+    const rMesh = new THREE.Mesh(rGeo, bMat);
+    rMesh.castShadow = true; rMesh.receiveShadow = true;
+    tGroup.add(rMesh);
+  }
+
+  // Sub-branches
+  const branchCount = Math.max(3, Math.min(6, Math.round(2.5 + scale * 2.5)));
+  const tips = [trunkPts[2].clone().add(new THREE.Vector3(0, 0.65 * scale, 0))];
+  for (let b = 0; b < branchCount; b++) {
+    const bt = 0.58 + (b / branchCount) * 0.34;
+    const bStart = tCurve.getPointAt(bt);
+    const ba = (b / branchCount) * Math.PI * 2 + rand() * 0.45;
+    const bLen = (1.1 + scale * 1.15) * (0.85 + rand() * 0.3);
+    const bTip = new THREE.Vector3(
+      bStart.x + Math.cos(ba) * bLen,
+      bStart.y + 0.75 * scale + rand() * 0.65,
+      bStart.z + Math.sin(ba) * bLen
+    );
+    const bMid = bStart.clone().lerp(bTip, 0.5);
+    bMid.y += 0.25;
+    const { geo: subGeo } = createTaperedBranch([bStart, bMid, bTip], 0.11 * scale + 0.03, 0.035, 10, 6);
+    const subMesh = new THREE.Mesh(subGeo, bMat);
+    subMesh.castShadow = true;
+    subMesh.userData = { type: 'tree', owner };
+    tGroup.add(subMesh);
+    interactiveMeshes.push(subMesh);
+    tips.push(bTip);
+  }
+
+  // Interactive repo leaves
+  const canopySpread = 0.85 + scale * 1.05;
+  repos.forEach((repo, rIdx) => {
+    const anchor = tips[rIdx % tips.length];
+    const phi = Math.acos(1 - 2 * ((rIdx + 0.5) / Math.max(count, 4)));
+    const theta = Math.PI * (1 + Math.sqrt(5)) * rIdx;
+    const r = 0.25 + Math.pow(rand(), 0.65) * canopySpread * 0.78;
+    const pos = new THREE.Vector3(
+      anchor.x + Math.sin(phi) * Math.cos(theta) * r,
+      anchor.y + Math.cos(phi) * r * 0.68 + 0.22,
+      anchor.z + Math.sin(phi) * Math.sin(theta) * r
+    );
+    const baseColor = repo.private
+      ? PRIVATE_COLOR.clone()
+      : repo.archived
+        ? ARCHIVED_COLOR.clone()
+        : new THREE.Color(PUBLIC_COLORS[(rIdx + idx) % PUBLIC_COLORS.length]);
+    const mat = new THREE.MeshStandardMaterial({ color: baseColor, roughness: repo.private ? 0.82 : 0.62, metalness: 0.04, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(leafGeo, mat);
+    mesh.position.copy(pos);
+    const s = (repo.private ? 0.62 : 0.8) + rand() * 0.22;
+    mesh.scale.setScalar(s);
+    mesh.rotation.set((rand() - 0.5) * 1.3, rand() * Math.PI * 2, (rand() - 0.5) * 1.1);
+    mesh.castShadow = true;
+    mesh.userData = { type: 'leaf', owner, repo };
+    const outline = new THREE.LineLoop(leafOutlineGeo, leafOutlineMat);
+    outline.scale.setScalar(1.05);
+    outline.visible = false;
+    mesh.add(outline);
+    tGroup.add(mesh);
+    interactiveMeshes.push(mesh);
+    leafEntries.push({ mesh, outline, owner, repo, baseColor, baseScale: s, baseRot: mesh.rotation.clone(), phase: rand() * Math.PI * 2 });
+  });
+
+  // Ambient decorative canopy leaves so even 2-3 repo saplings feel lush
+  const decoCount = Math.max(14, Math.round(16 + scale * 16));
+  const decoMat = new THREE.MeshStandardMaterial({ color: '#94be7e', roughness: 0.86, side: THREE.DoubleSide, transparent: true, opacity: 0.64 });
+  decoMaterials.push(decoMat);
+  for (let k = 0; k < decoCount; k++) {
+    const anchor = tips[k % tips.length];
+    const a1 = rand() * Math.PI * 2, a2 = (rand() - 0.5) * Math.PI, rr = 0.28 + rand() * canopySpread * 0.84;
+    const dMesh = new THREE.Mesh(leafGeo, decoMat);
+    dMesh.position.set(anchor.x + Math.cos(a1) * Math.cos(a2) * rr, anchor.y + Math.sin(a2) * rr * 0.65 + 0.25, anchor.z + Math.sin(a1) * Math.cos(a2) * rr);
+    dMesh.scale.setScalar(0.55 + rand() * 0.35);
+    dMesh.rotation.set(rand() * 2, rand() * 6, rand() * 2);
+    tGroup.add(dMesh);
+  }
+
+  // Release fruits
+  const rawReleases = releases[owner.name.toLowerCase()] || [];
+  const ownerReleases = rawReleases.map(item => Array.isArray(item) ? { name: item[0], url: item[1] } : item);
+  ownerReleases.forEach((rel, fIdx) => {
+    const anchor = tips[(fIdx + 1) % tips.length];
+    const fa = (fIdx / Math.max(1, ownerReleases.length)) * Math.PI * 2 + 0.5;
+    const fg = new THREE.Group();
+    fg.position.set(anchor.x + Math.cos(fa) * 0.68, anchor.y - 0.25 - (fIdx % 2) * 0.2, anchor.z + Math.sin(fa) * 0.68);
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    stem.position.y = 0.26;
+    fg.add(stem);
+    const fMat = new THREE.MeshStandardMaterial({ color: '#f59e42', emissive: '#e06d1b', emissiveIntensity: 0.5, roughness: 0.26, metalness: 0.14 });
+    const fMesh = new THREE.Mesh(fruitGeo, fMat);
+    fMesh.castShadow = true;
+    fMesh.userData = { type: 'fruit', owner, name: rel.name, url: rel.url, kind: rel.kind };
+    fg.add(fMesh);
+    tGroup.add(fg);
+    interactiveMeshes.push(fMesh);
+    fruitEntries.push({ group: fg, mesh: fMesh, owner, name: rel.name, url: rel.url, phase: rand() * Math.PI * 2 });
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'tree-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${count}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  const worldCenter = new THREE.Vector3(tx, trunkH * 0.72, tz);
+  treeRecords.push({
+    owner,
+    center: worldCenter,
+    labelPos: new THREE.Vector3(tx, trunkH + canopySpread + 1.15, tz),
+    labelEl,
+    releases: ownerReleases
+  });
+});
+
+// Floating pollen / fireflies
+const particleCount = 110;
+const pPositions = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount; i++) {
+  const a = rand() * Math.PI * 2, r = 1.5 + rand() * (islandR - 1);
+  pPositions[i * 3] = Math.cos(a) * r;
+  pPositions[i * 3 + 1] = 0.6 + rand() * 11;
+  pPositions[i * 3 + 2] = Math.sin(a) * r;
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+const pMat = new THREE.PointsMaterial({ color: '#fff4a8', size: 0.22, transparent: true, opacity: 0.52 });
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// UI & Camera Flight
+let activeOwner = null, fruitsOnly = false, showLabels = true, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active';
+allChip.type = 'button';
+allChip.innerHTML = `전체 숲<span class="cnt">${treeRecords.length}</span>`;
+allChip.addEventListener('click', () => resetView());
+branchBar.appendChild(allChip);
+
+treeRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectTree(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  leafEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    if (fruitsOnly) {
+      e.mesh.material.color.copy(DIM_COLOR);
+      e.mesh.material.transparent = true; e.mesh.material.opacity = 0.16;
+    } else if (q && textMatch) {
+      e.mesh.material.color.copy(MATCH_COLOR);
+      e.mesh.material.transparent = false; e.mesh.material.opacity = 1;
+    } else if (!ownerMatch || (q && !textMatch)) {
+      e.mesh.material.color.copy(DIM_COLOR);
+      e.mesh.material.transparent = true; e.mesh.material.opacity = 0.22;
+    } else {
+      e.mesh.material.color.copy(e.baseColor);
+      e.mesh.material.transparent = false; e.mesh.material.opacity = 1;
+    }
+  });
+  decoMaterials.forEach(m => { m.opacity = fruitsOnly ? 0.12 : 0.62; });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectTree(ownerName) {
+  const rec = treeRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName;
+  setActiveChip(ownerName);
+  applyHighlights();
+
+  const dir = rec.center.clone().setY(0);
+  if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
+  dir.normalize();
+  const camPos = rec.center.clone().add(dir.multiplyScalar(9.5)).add(new THREE.Vector3(0, 3.6, 0));
+  flyTo(camPos, rec.center);
+  controls.autoRotate = false;
+  document.getElementById('btn-orbit').classList.remove('is-active');
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `🌲 ${rec.owner.name}`;
+
+  let html = `
+    <div>
+      <span class="meta-tag">저장소 ${repos.length}개</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-fruit">열매 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-fruit" data-r-idx="${i}" type="button"><span>🍊 ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '비공개 저장소 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-l-idx="${i}" type="button"><span>${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => {
+    btn.addEventListener('click', () => openFruit(rec.owner, rec.releases[Number(btn.dataset.rIdx)]));
+  });
+  inspBody.querySelectorAll('[data-l-idx]').forEach(btn => {
+    btn.addEventListener('click', () => openLeaf(rec.owner, repos[Number(btn.dataset.lIdx)]));
+  });
+}
+
+function openLeaf(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '비공개 저장소 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 잎</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 익명 잎으로 표시되며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-tree" type="button">← ${escapeHtml(owner.name)} 나무 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = repo.name;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-tree" type="button">← ${escapeHtml(owner.name)} 나무 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-tree')?.addEventListener('click', () => selectTree(owner.name));
+}
+
+function openFruit(owner, rel) {
+  inspTitle.textContent = `🍊 ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-fruit">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">외부에 공개·출시되어 숲의 열매로 맺힌 프로젝트입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-tree" type="button">← ${escapeHtml(owner.name)} 나무 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-tree')?.addEventListener('click', () => selectTree(owner.name));
+}
+
+function resetView() {
+  activeOwner = null;
+  setActiveChip(null);
+  applyHighlights();
+  inspector.hidden = true;
+  flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let hoveredEntry = null, downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+
+  if (hoveredEntry?.outline) hoveredEntry.outline.visible = false;
+  hoveredEntry = null;
+
+  if (hits.length > 0) {
+    const obj = hits[0].object;
+    const d = obj.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'leaf') {
+      const entry = leafEntries.find(x => x.mesh === obj);
+      if (entry) { entry.outline.visible = true; hoveredEntry = entry; }
+      tooltip.innerHTML = `${escapeHtml(d.repo.private ? '비공개 저장소 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개 잎' : d.repo.archived ? '아카이브' : '공개 저장소'}</small>`;
+    } else if (d.type === 'fruit') {
+      tooltip.innerHTML = `🍊 ${escapeHtml(d.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.kind || '출시작')}</small>`;
+    } else {
+      tooltip.innerHTML = `🌲 ${escapeHtml(d.owner.name)}<small>저장소 ${d.owner.repos.length}개</small>`;
+    }
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'leaf') openLeaf(d.owner, d.repo);
+  else if (d.type === 'fruit') openFruit(d.owner, { name: d.name, url: d.url, kind: d.kind });
+  else if (d.type === 'tree') selectTree(d.owner.name);
+});
+
+// Controls
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-orbit').addEventListener('click', e => {
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.classList.toggle('is-active', controls.autoRotate);
+});
+document.getElementById('btn-fruits').addEventListener('click', e => {
+  fruitsOnly = !fruitsOnly;
+  e.currentTarget.classList.toggle('is-active', fruitsOnly);
+  applyHighlights();
+});
+document.getElementById('btn-labels').addEventListener('click', e => {
+  showLabels = !showLabels;
+  e.currentTarget.classList.toggle('is-active', showLabels);
+  document.getElementById('labels-layer').style.display = showLabels ? '' : 'none';
+});
+document.getElementById('btn-mood').addEventListener('click', e => {
+  moodIdx = (moodIdx + 1) % MOOD_PRESETS.length;
+  const m = MOOD_PRESETS[moodIdx];
+  document.body.dataset.mood = m.id;
+  e.currentTarget.textContent = m.label;
+  scene.background = new THREE.Color(m.bg);
+  scene.fog = new THREE.FogExp2(m.bg, m.fog);
+  hemiLight.color.set(m.hemiSky);
+  hemiLight.groundColor.set(m.hemiGnd);
+  hemiLight.intensity = m.hemiInt;
+  sunLight.color.set(m.sunCol);
+  sunLight.intensity = m.sunInt;
+  sunLight.position.set(...m.sunPos);
+  rimLight.color.set(m.rimCol);
+  rimLight.intensity = m.rimInt;
+  pMat.color.set(m.pCol);
+  pMat.opacity = m.pOp;
+  fruitEntries.forEach(f => { f.mesh.material.emissiveIntensity = m.id === 'night' ? 1.15 : 0.5; });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Animation Loop
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.045);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+
+  leafEntries.forEach(e => {
+    e.mesh.rotation.z = e.baseRot.z + Math.sin(t * 1.4 + e.phase) * 0.06;
+  });
+  fruitEntries.forEach(f => {
+    f.mesh.position.y = Math.sin(t * 1.8 + f.phase) * 0.05;
+  });
+  particles.rotation.y = t * 0.035;
+  particles.position.y = Math.sin(t * 0.6) * 0.35;
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    treeRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${x.toFixed(1)}px`;
+      rec.labelEl.style.top = `${y.toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>
