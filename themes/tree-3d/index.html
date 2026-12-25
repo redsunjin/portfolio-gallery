@@ -228,11 +228,58 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// Load standard portfolio.json (supports embedded #portfolio-data for standalone export, or ?data=...)
+// Load standard portfolio.json (supports ?user=<github-id>, ?data=..., or embedded #portfolio-data)
 const params = new URLSearchParams(location.search);
 const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 배움과 작업의 나무`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
 
 async function loadPortfolioData(url) {
+  if (ghUser) {
+    try { return await fetchGithubLive(ghUser); } catch {}
+  }
   const embedded = document.getElementById('portfolio-data');
   if (!params.get('data') && embedded && embedded.textContent.trim()) {
     return JSON.parse(embedded.textContent);
@@ -422,12 +469,24 @@ function createLeafGeometry() {
     pos.setZ(i, Math.abs(x) * 0.32 - y * y * 0.12);
   }
   geo.computeVertexNormals();
-  const pts = shape.getPoints(14).map(p => new THREE.Vector3(p.x, p.y, Math.abs(p.x) * 0.32 - p.y * p.y * 0.12));
-  const outlineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+  const pts = shape.getPoints(18);
+  const cy = 0.42;
+  const positions = [];
+  const foldZ = (x, y) => Math.abs(x) * 0.32 - y * y * 0.12;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const ax1 = a.x * 0.98, ay1 = cy + (a.y - cy) * 0.98, az1 = foldZ(ax1, ay1);
+    const bx1 = b.x * 0.98, by1 = cy + (b.y - cy) * 0.98, bz1 = foldZ(bx1, by1);
+    const ax2 = a.x * 1.32, ay2 = cy + (a.y - cy) * 1.24, az2 = foldZ(ax2, ay2);
+    const bx2 = b.x * 1.32, by2 = cy + (b.y - cy) * 1.24, bz2 = foldZ(bx2, by2);
+    positions.push(ax1, ay1, az1, ax2, ay2, az2, bx2, by2, bz2, ax1, ay1, az1, bx2, by2, bz2, bx1, by1, bz1);
+  }
+  const outlineGeo = new THREE.BufferGeometry();
+  outlineGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   return { geo, outlineGeo };
 }
 const { geo: leafGeo, outlineGeo: leafOutlineGeo } = createLeafGeometry();
-const leafOutlineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.96 });
+const leafOutlineMat = new THREE.MeshBasicMaterial({ color: '#ffd43b', side: THREE.DoubleSide });
 const decoMaterials = [];
 
 const ownersSorted = [...data.owners].sort((a, b) => b.repos.length - a.repos.length);
@@ -518,8 +577,7 @@ ownersSorted.forEach((owner, idx) => {
     mesh.rotation.set((rand() - 0.5) * 1.3, rand() * Math.PI * 2, (rand() - 0.5) * 1.1);
     mesh.castShadow = true;
     mesh.userData = { type: 'leaf', owner, repo };
-    const outline = new THREE.LineLoop(leafOutlineGeo, leafOutlineMat);
-    outline.scale.setScalar(1.04);
+    const outline = new THREE.Mesh(leafOutlineGeo, leafOutlineMat);
     outline.visible = false;
     mesh.add(outline);
     treeGroup.add(mesh);
@@ -721,11 +779,11 @@ function showFruitInspector(ownerName, name, url, kind) {
 function applyVisualFilters() {
   const q = searchTerm.trim().toLowerCase();
   const isFiltering = Boolean(fruitsOnly || q || activeOwner);
-  decoMaterials.forEach(m => { m.opacity = isFiltering ? 0.1 : 0.62; });
+  decoMaterials.forEach(m => { m.opacity = isFiltering ? 0.08 : 0.62; });
   branchRecords.forEach(rec => {
     const selected = Boolean(activeOwner && rec.owner === activeOwner);
-    rec.mesh.material.emissive.set(selected ? '#e8f5ec' : '#000000');
-    rec.mesh.material.emissiveIntensity = selected ? 0.34 : 0;
+    rec.mesh.material.emissive.set(selected ? '#ffd43b' : '#000000');
+    rec.mesh.material.emissiveIntensity = selected ? 0.38 : 0;
   });
   leafEntries.forEach(entry => {
     const isMatch = q ? `${entry.owner.name}/${entry.repo.name} ${entry.repo.description || ''}`.toLowerCase().includes(q) : false;
@@ -759,19 +817,19 @@ function applyVisualFilters() {
     } else if (activeOwner) {
       if (isSelectedBranch) {
         entry.mesh.material.color.copy(entry.baseColor);
-        entry.mesh.material.emissive.set('#ffffff');
-        entry.mesh.material.emissiveIntensity = 0.16;
+        entry.mesh.material.emissive.set('#ffe066');
+        entry.mesh.material.emissiveIntensity = 0.14;
         entry.mesh.material.transparent = false;
         entry.mesh.material.opacity = 1;
-        entry.mesh.scale.setScalar(entry.baseScale * 1.16);
+        entry.mesh.scale.setScalar(entry.baseScale * 1.18);
         entry.outline.visible = true;
       } else {
-        entry.mesh.material.color.copy(entry.baseColor).lerp(DIM_COLOR, 0.65);
+        entry.mesh.material.color.set('#b8c4b6');
         entry.mesh.material.emissive.set('#000000');
         entry.mesh.material.emissiveIntensity = 0;
         entry.mesh.material.transparent = true;
-        entry.mesh.material.opacity = 0.16;
-        entry.mesh.scale.setScalar(entry.baseScale * 0.85);
+        entry.mesh.material.opacity = 0.12;
+        entry.mesh.scale.setScalar(entry.baseScale * 0.82);
         entry.outline.visible = false;
       }
     } else {
@@ -812,6 +870,7 @@ btnTheme.addEventListener('click', () => {
   sunLight.color.set(isNight ? '#9ec5ff' : '#fff6e0');
   pMat.opacity = isNight ? 0.95 : 0.45;
   pMat.size = isNight ? 0.24 : 0.14;
+  leafOutlineMat.color.set(isNight ? '#ffe066' : '#ffd43b');
   applyVisualFilters();
 });
 document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyVisualFilters(); });
