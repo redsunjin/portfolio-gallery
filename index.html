@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portfolio Gallery · 오픈소스 포트폴리오 시각화 갤러리</title>
+<meta name="description" content="Turn your GitHub repositories into 10 interactive 3D visual portfolios — zero build, privacy-first, hosted free on GitHub Pages.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Portfolio Gallery v1.0 · 10 Interactive 3D GitHub Portfolio Worlds">
+<meta property="og:description" content="Explore 10 zero-build Three.js 3D portfolio themes (Tree, Forest, Constellation, Bookshelf, Skyline, Voyage, Museum, Railway, Terrarium, Vinyl Shop) live with your GitHub ID.">
+<meta property="og:image" content="https://redsunjin.github.io/portfolio-gallery/assets/og-banner.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://redsunjin.github.io/portfolio-gallery/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Portfolio Gallery v1.0 · 10 Interactive 3D GitHub Portfolio Worlds">
+<meta name="twitter:description" content="Turn your GitHub work into 10 interactive 3D portfolios — zero build, privacy-first, agent-native.">
+<meta name="twitter:image" content="https://redsunjin.github.io/portfolio-gallery/assets/og-banner.png">
 <style>
   :root {
     --paper: #f7f4e8;
@@ -64,6 +76,44 @@
   .try-bar input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .try-hint { font-size: 12px; color: var(--muted); width: 100%; margin: 2px 0 0; }
   .try-hint.is-error { color: #b53a2d; font-weight: 600; }
+
+  .hero-mosaic-wrap { margin-top: 16px; }
+  .hero-mosaic-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; }
+  .hero-mosaic {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  }
+  .mosaic-tile {
+    position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 12px;
+    overflow: hidden; border: 1px solid var(--edge); background: #14201a;
+    text-decoration: none; box-shadow: 0 4px 14px rgba(18, 34, 24, 0.1);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  .mosaic-tile:hover, .mosaic-tile:focus-visible {
+    transform: translateY(-3px); border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(18, 34, 24, 0.18); outline: none;
+  }
+  .mosaic-tile img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .32s ease;
+  }
+  .mosaic-tile:hover img { transform: scale(1.07); }
+  .mosaic-cap {
+    position: absolute; inset: auto 0 0 0; padding: 22px 9px 7px;
+    background: linear-gradient(180deg, rgba(10, 18, 14, 0) 0%, rgba(10, 18, 14, 0.88) 100%);
+    color: #fff; font-size: 11.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  }
+  .mosaic-cap span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-thumb-link {
+    display: block; margin: -20px -20px 14px; aspect-ratio: 16 / 10;
+    overflow: hidden; border-radius: 17px 17px 0 0; border-bottom: 1px solid var(--edge);
+    background: #14201a;
+  }
+  .card-thumb-link img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+  .card:hover .card-thumb-link img { transform: scale(1.04); }
+  @media (max-width: 760px) {
+    .hero-mosaic { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  }
 
   .toolbar {
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
@@ -190,6 +240,12 @@
       다양한 3D 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.
     </p>
     <div class="stats-pill" id="stats">공식 데모 데이터를 불러오는 중...</div>
+    <div class="hero-mosaic-wrap">
+      <div class="hero-mosaic-label">
+        <span data-i18n="mosaicHint">클릭하면 해당 3D 샘플 월드로 바로 이동합니다</span>
+      </div>
+      <div class="hero-mosaic" id="hero-mosaic" aria-label="3D Theme Preview Tiles"></div>
+    </div>
     <form class="try-bar" id="try-github-form">
       <label for="gh-user-input" data-i18n="tryLabel">내 GitHub으로 바로 체험</label>
       <input id="gh-user-input" type="text" placeholder="GitHub 아이디 입력 (예: octocat)" autocomplete="off" spellcheck="false" translate="no">
@@ -301,6 +357,7 @@
       tryLabel: '내 GitHub으로 바로 체험', tryPlaceholder: 'GitHub 아이디 입력 (예: octocat)', tryBtn: '내 작업으로 보기', tryLoading: '불러오는 중...', tryReset: '공식 데모로 돌아가기',
       tryHint: '로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.',
       tryConnected: u => `@${u} 데이터로 연결되었습니다! 아래 10가지 3D 테마를 눌러 바로 감상해 보세요.`,
+      mosaicHint: '✨ 클릭하면 해당 3D 샘플 월드로 바로 이동합니다 (10종 Live)',
       themesHeading: '테마 갤러리', filterAll: '전체', searchPlaceholder: '테마·태그 검색...',
       commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록',
       commLead: 'Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다. 내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">운영·승인 규칙</a>',
@@ -324,6 +381,7 @@
       tryLabel: 'Try Live with GitHub ID', tryPlaceholder: 'Enter GitHub username (e.g. octocat)', tryBtn: 'Preview My Work', tryLoading: 'Loading...', tryReset: 'Back to Official Demo',
       tryHint: 'Instantly visualizes public repositories grouped by language across all 10 3D themes — no login or backend required.',
       tryConnected: u => `Connected to @${u}! Click any of the 10 3D themes below to explore your work.`,
+      mosaicHint: '✨ Click any 3D preview tile to jump straight into that interactive world (10 Live)',
       themesHeading: '3D Theme Gallery', filterAll: 'All', searchPlaceholder: 'Search themes or tags...',
       commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio',
       commLead: 'Discover real portfolios built and shared by developers and students using Portfolio Gallery. Deployed yours on GitHub Pages? Submit a PR to <code translate="no">community.json</code>! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">Governance &amp; Safety Rules</a>',
@@ -484,11 +542,33 @@
   const regRes = await fetch('./registry.json');
   const registry = await regRes.json();
   const grid = document.getElementById('gallery-grid');
+  const heroMosaic = document.getElementById('hero-mosaic');
   const countEl = document.getElementById('theme-count');
   let statusFilter = 'all';
   let query = '';
 
+  function buildThemeHref(t) {
+    const langParam = `lang=${lang}`;
+    if (activeUser) return `${t.entry}?user=${encodeURIComponent(activeUser)}&${langParam}`;
+    return `${t.entry}?${langParam}`;
+  }
+
+  function renderHeroMosaic() {
+    heroMosaic.innerHTML = '';
+    registry.themes.filter(t => t.status === 'live' && t.entry).forEach(t => {
+      const a = document.createElement('a');
+      a.className = 'mosaic-tile';
+      a.href = buildThemeHref(t);
+      a.title = `${locThemeTitle(t)} — ${locThemeSub(t)}`;
+      a.innerHTML = `
+        <img src="${escapeHtml(t.preview || `./assets/previews/${t.id}.webp`)}" alt="${escapeHtml(locThemeTitle(t))}" width="640" height="400" loading="eager">
+        <div class="mosaic-cap"><span>${escapeHtml(t.icon || '🎨')} ${escapeHtml(locThemeTitle(t))}</span><span>↗</span></div>`;
+      heroMosaic.appendChild(a);
+    });
+  }
+
   function renderGallery() {
+    renderHeroMosaic();
     const q = query.trim().toLowerCase();
     const items = registry.themes.filter(t => {
       if (statusFilter === 'live' && t.status !== 'live') return false;
@@ -527,8 +607,13 @@
         actionsHtml = `<a class="btn" href="./CONTRIBUTING.md">Contribute</a>`;
       }
 
+      const thumbHtml = (t.status === 'live' && t.preview)
+        ? `<a class="card-thumb-link" href="${escapeHtml(buildThemeHref(t))}"><img src="${escapeHtml(t.preview)}" alt="${escapeHtml(locThemeTitle(t))}" width="640" height="400" loading="lazy"></a>`
+        : '';
+
       card.innerHTML = `
         <div>
+          ${thumbHtml}
           <div class="card-top">
             <span class="icon">${escapeHtml(t.icon || '🎨')}</span>
             <span class="${badgeClass}">${escapeHtml(badgeLabel)}</span>
@@ -612,8 +697,13 @@
       const itemTitle = (lang === 'en' && item.title_en) ? item.title_en : item.title;
       const itemRole = (lang === 'en' && item.role_en) ? item.role_en : (item.role || locThemeTitle(tm));
       const itemDesc = (lang === 'en' && item.description_en) ? item.description_en : (item.description || '');
+      const commThumbHtml = tm.preview
+        ? `<a class="card-thumb-link" href="${escapeHtml(siteHref)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(tm.preview)}" alt="${escapeHtml(itemTitle)}" width="640" height="400" loading="lazy"></a>`
+        : '';
+
       card.innerHTML = `
         <div>
+          ${commThumbHtml}
           <div class="card-top">
             <span class="icon">${escapeHtml(tm.icon)}</span>
             <span class="badge ${item.featured ? 'is-gold' : ''}">${escapeHtml(itemRole)}</span>

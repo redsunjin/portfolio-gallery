@@ -2,6 +2,8 @@
 
 # Portfolio Gallery `v1.0.0`
 
+[![Portfolio Gallery v1.0 — 10종 3D 인터랙티브 GitHub 포트폴리오](./assets/og-banner.png)](https://redsunjin.github.io/portfolio-gallery/?lang=ko)
+
 > **Turn your GitHub work into interactive 3D visual portfolios — built for humans and coding agents.**  
 > 개발자와 학생 누구나 하나의 표준 JSON(`portfolio.json`)으로 GitHub 작업을 다양한 3D 시각 테마로 표현하고, GitHub Pages로 키워나가는 Agent-Native 오픈소스 포트폴리오 갤러리 · [변경 이력 (CHANGELOG)](./CHANGELOG.md) · [로드맵 (ROADMAP)](./ROADMAP.md)
 
