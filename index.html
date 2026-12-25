@@ -204,6 +204,11 @@
     border-radius: 18px; padding: 22px 24px;
   }
   .howto h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  .boundary-box {
+    margin: 10px 0 16px; padding: 13px 15px; border-radius: 12px;
+    background: var(--accent-soft); border: 1px solid rgba(44, 110, 73, 0.25);
+    font-size: 13px; color: var(--ink); line-height: 1.55;
+  }
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
   .step { padding: 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--edge); font-size: 13.5px; }
   .step strong { display: block; margin-bottom: 4px; color: var(--accent); }
@@ -278,32 +283,37 @@
     </div>
     <p class="community-lead" id="comm-lead">
       Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다.
-      내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요!
+      내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">showcase.json</code> PR로 바로 등록해 보세요!
     </p>
     <div class="grid" id="community-grid"></div>
   </section>
 
   <section class="howto" id="howto">
-    <h2 data-i18n="howtoHeading">내 GitHub으로 만들고 키워나가는 3단계</h2>
+    <h2 data-i18n="howtoHeading">내 포트폴리오 시작하기 — 3가지 방법 &amp; 운영 원칙</h2>
+    <div class="boundary-box" id="boundary-box">
+      <strong>제로-코스트 개인 운영 원칙:</strong> 별도 서버·DB 없이 각자 자신의 GitHub 계정과 무료 GitHub Pages에서 직접 운영합니다.
+      개인 데이터(<code translate="no">data/portfolio.json</code>)는 반드시 <strong>각자의 개인 레포</strong>에서만 관리하고, 원본 오픈소스 레포에는
+      <strong>① 새 공용 테마</strong> · <strong>② 사이트 링크(<code translate="no">showcase.json</code>)</strong> · <strong>③ 버그·기능 개선</strong>만 PR해 주세요.
+    </div>
     <div class="steps">
       <div class="step" id="step-1">
-        <strong>1. 저장소 Fork &amp; 데이터 수집</strong>
-        학생·개발자 누구나 이 저장소를 Fork한 뒤 <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.
+        <strong>1. Use this template (추천)</strong>
+        클릭 한 번으로 과거 커밋 없는 깨끗한 내 새 레포를 생성한 뒤, <code translate="no">data/portfolio.json</code>을 교체하고 GitHub Pages를 켜면 바로 완성됩니다.
       </div>
       <div class="step" id="step-2">
-        <strong>2. 10가지 3D 테마로 키우고 확장</strong>
-        그루·숲·별자리·서재 등 10종 3D 테마로 바로 감상하고, <code translate="no">integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code translate="no">pg verify</code>로 검증합니다.
+        <strong>2. Fork (+ Sync fork)</strong>
+        원본 레포에 새로운 3D 테마가 추가될 때마다 <code translate="no">Sync fork</code>로 계속 업데이트를 받고 싶을 때 선택하세요.
       </div>
       <div class="step" id="step-3">
-        <strong>3. GitHub Pages로 성장 기록 공유</strong>
-        저장소 전체를 GitHub Pages로 열거나, <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML 1장으로 내보내 이력서·블로그에 공유합니다.
+        <strong>3. Clone + 단일 HTML 내보내기 (export)</strong>
+        기존 블로그·프로필 레포에 파일 1장만 얹고 싶다면 <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML을 추출해 배포하세요.
       </div>
     </div>
   </section>
 
   <footer>
-    <span>MIT License · <a href="https://github.com/redsunjin/portfolio-gallery" target="_blank" rel="noopener noreferrer" translate="no">GitHub Repository ↗</a> · Inspired by <a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener noreferrer" translate="no">HKUDS/Game-Anything</a></span>
-    <span translate="no">Registry: <a href="./registry.json">registry.json</a> · Community: <a href="./community.json">community.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
+    <span>MIT License · <a href="https://github.com/redsunjin/portfolio-gallery" target="_blank" rel="noopener noreferrer" translate="no">GitHub Repository ↗</a> · <a href="https://github.com/redsunjin/portfolio-gallery/issues" target="_blank" rel="noopener noreferrer" translate="no">Issues</a> · <a href="https://github.com/redsunjin/portfolio-gallery/discussions" target="_blank" rel="noopener noreferrer" translate="no">Discussions</a></span>
+    <span translate="no">Registry: <a href="./registry.json">registry.json</a> · Showcase: <a href="./showcase.json">showcase.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
   </footer>
 </main>
 
@@ -313,7 +323,7 @@
     <button class="dialog-close" id="close-submit-btn" type="button" aria-label="Close">×</button>
   </div>
   <p id="submit-dialog-desc" style="margin:0 0 14px;font-size:13px;color:var(--muted);">
-    아래 정보를 입력하면 <code translate="no">community.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.
+    아래 정보를 입력하면 <code translate="no">showcase.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.
   </p>
   <div class="form-grid">
     <label class="field"><span data-i18n="fieldAuthor">GitHub 아이디</span>
@@ -360,14 +370,15 @@
       tryConnected: u => `@${u} 데이터로 연결되었습니다! 아래 10가지 3D 테마를 눌러 바로 감상해 보세요.`,
       mosaicHint: '✨ 클릭하면 해당 3D 샘플 월드로 바로 이동합니다 (10종 Live)',
       themesHeading: '테마 갤러리', filterAll: '전체', searchPlaceholder: '테마·태그 검색...',
-      commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록',
-      commLead: 'Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다. 내 갤러리를 만들어 GitHub Pages에 올렸다면 <code translate="no">community.json</code> PR로 바로 등록해 보세요! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">운영·승인 규칙</a>',
-      howtoHeading: '내 GitHub으로 만들고 키워나가는 3단계',
-      step1: '<strong>1. 저장소 Fork &amp; 데이터 수집</strong>학생·개발자 누구나 이 저장소를 Fork한 뒤 <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.',
-      step2: '<strong>2. 10가지 3D 테마로 키우고 확장</strong>그루·숲·별자리·서재 등 10종 3D 테마로 바로 감상하고, <code translate="no">integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code translate="no">pg verify</code>로 검증합니다.',
-      step3: '<strong>3. GitHub Pages로 성장 기록 공유</strong>저장소 전체를 GitHub Pages로 열거나, <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML 1장으로 내보내 이력서·블로그에 공유합니다.',
-      dialogTitle: '🌍 갤러리 커뮤니티에 내 포트폴리오 등록',
-      dialogDesc: '아래 정보를 입력하면 <code translate="no">community.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.',
+      commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록 (PR)',
+      commLead: '각자 개인 레포로 만든 포트폴리오를 서로 구경하고 공유하는 공간입니다. <code translate="no">showcase.json</code> PR로 사이트 링크를 등록하고, 질문·테마 아이디어는 <a href="https://github.com/redsunjin/portfolio-gallery/discussions" target="_blank" rel="noopener noreferrer">Discussions</a> · <a href="https://github.com/redsunjin/portfolio-gallery/issues" target="_blank" rel="noopener noreferrer">Issues</a>에서 나눠 보세요! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">운영·승인 규칙</a>',
+      howtoHeading: '내 포트폴리오 시작하기 — 3가지 방법 & 운영 원칙',
+      boundaryBox: '<strong>제로-코스트 개인 운영 원칙:</strong> 운영자가 별도 서버·DB를 제공하지 않으며, 모든 사용자는 자신의 GitHub 계정과 무료 GitHub Pages에서 직접 운영합니다. 개인 데이터(<code translate="no">data/portfolio.json</code>)는 반드시 <strong>각자의 개인 레포</strong>에서만 관리하고, 원본 레포에는 <strong>① 새 공용 테마</strong> · <strong>② 사이트 링크(<code translate="no">showcase.json</code>)</strong> · <strong>③ 버그·기능 개선</strong>만 PR해 주세요.',
+      step1: '<strong>1. Use this template (추천)</strong>클릭 한 번으로 과거 커밋 없는 깨끗한 내 새 레포를 생성한 뒤, <code translate="no">data/portfolio.json</code>을 교체하고 GitHub Pages를 켜면 바로 완성됩니다.',
+      step2: '<strong>2. Fork (+ Sync fork)</strong>원본 레포에 새로운 3D 테마가 추가될 때마다 <code translate="no">Sync fork</code>로 계속 업데이트를 받고 싶을 때 선택하세요.',
+      step3: '<strong>3. Clone + 단일 HTML 내보내기 (export)</strong>기존 블로그·프로필 레포에 파일 1장만 얹고 싶다면 <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML을 추출해 배포하세요.',
+      dialogTitle: '🌍 커뮤니티 쇼케이스에 내 포트폴리오 등록',
+      dialogDesc: '개인 데이터 파일(<code translate="no">data/portfolio.json</code>)이 아니라 완성된 사이트 링크 1건만 <code translate="no">showcase.json</code>에 추가해 PR로 등록해 주세요.',
       fieldAuthor: 'GitHub 아이디', fieldTheme: '사용한 테마', fieldTitle: '포트폴리오 제목', fieldUrl: '배포된 포트폴리오 URL (GitHub Pages 등)', fieldDesc: '한 줄 소개',
       copyJson: 'JSON 복사하기', copiedJson: '복사 완료! ✓', prGuide: 'PR 등록 가이드 보기 ↗',
       openTheme: t => `${t} 체험하기 ↗`, openUserTheme: u => `@${u} 보기 ↗`, officialDemo: '공식 데모', miniSample: '미니 샘플',
@@ -384,14 +395,15 @@
       tryConnected: u => `Connected to @${u}! Click any of the 10 3D themes below to explore your work.`,
       mosaicHint: '✨ Click any 3D preview tile to jump straight into that interactive world (10 Live)',
       themesHeading: '3D Theme Gallery', filterAll: 'All', searchPlaceholder: 'Search themes or tags...',
-      commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio',
-      commLead: 'Discover real portfolios built and shared by developers and students using Portfolio Gallery. Deployed yours on GitHub Pages? Submit a PR to <code translate="no">community.json</code>! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">Governance &amp; Safety Rules</a>',
-      howtoHeading: 'Grow Your Own Gallery in 3 Steps',
-      step1: '<strong>1. Fork &amp; Collect Data</strong>Fork this repo and run <code translate="no">node scripts/pg.mjs fetch --user &lt;id&gt;</code>. Private repositories are automatically anonymized.',
-      step2: '<strong>2. Explore 10 3D Themes &amp; Extend</strong>Enjoy 10 live 3D themes or ask your AI coding agent using <code translate="no">AGENTS.md</code> &amp; <code translate="no">SKILL.md</code> to build a new theme and run <code translate="no">pg verify</code>.',
-      step3: '<strong>3. Publish Free on GitHub Pages</strong>Enable GitHub Pages on your fork, or run <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code> to bundle a single standalone HTML file.',
-      dialogTitle: '🌍 Submit Your Portfolio to Community',
-      dialogDesc: 'Fill in your details below to generate a ready-to-paste <code translate="no">community.json</code> entry, then open a Pull Request.',
+      commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio (PR)',
+      commLead: 'Explore real portfolios hosted on personal GitHub Pages. Add your live link to <code translate="no">showcase.json</code> via PR, and share questions or theme ideas on <a href="https://github.com/redsunjin/portfolio-gallery/discussions" target="_blank" rel="noopener noreferrer">Discussions</a> &amp; <a href="https://github.com/redsunjin/portfolio-gallery/issues" target="_blank" rel="noopener noreferrer">Issues</a>! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">Governance Rules</a>',
+      howtoHeading: '3 Ways to Start Your Portfolio & Operating Principles',
+      boundaryBox: '<strong>Zero-Cost Self-Hosted Principle:</strong> No central server or database is operated. Everyone runs their portfolio on their own GitHub account &amp; free GitHub Pages. Keep personal <code translate="no">data/portfolio.json</code> strictly in <strong>your own repo</strong>; open upstream PRs only for <strong>(1) new themes</strong>, <strong>(2) <code translate="no">showcase.json</code> links</strong>, or <strong>(3) bug fixes &amp; improvements</strong>.',
+      step1: '<strong>1. Use this template (Recommended)</strong>Create a clean repo with no prior commit history in one click, replace <code translate="no">data/portfolio.json</code>, and enable GitHub Pages.',
+      step2: '<strong>2. Fork (+ Sync fork)</strong>Choose Fork if you want to pull newly added 3D themes from upstream via <code translate="no">Sync fork</code> anytime.',
+      step3: '<strong>3. Clone + Single-HTML Export</strong>Want just one HTML file inside an existing blog or profile repo? Run <code translate="no">node scripts/pg.mjs export &lt;theme-id&gt;</code> and deploy it anywhere.',
+      dialogTitle: '🌍 Submit Your Portfolio to Community Showcase',
+      dialogDesc: 'Never PR personal <code translate="no">data/portfolio.json</code> upstream — copy the single link entry below into <code translate="no">showcase.json</code> and open a PR.',
       fieldAuthor: 'GitHub Username', fieldTheme: 'Theme Used', fieldTitle: 'Portfolio Title', fieldUrl: 'Live Portfolio URL (GitHub Pages, etc.)', fieldDesc: 'Short Description',
       copyJson: 'Copy JSON', copiedJson: 'Copied! ✓', prGuide: 'Open PR Guide ↗',
       openTheme: t => `Explore ${t} ↗`, openUserTheme: u => `View @${u} ↗`, officialDemo: 'Official Demo', miniSample: 'Mini Sample',
@@ -665,7 +677,7 @@
     loadDemoStats();
   }
 
-  // 3. Load community.json and render Community Showcase
+  // 3. Load showcase.json and render Community Showcase
   const themeMetaMap = Object.fromEntries(registry.themes.map(t => [t.id, t]));
   const commGrid = document.getElementById('community-grid');
   const commCountEl = document.getElementById('comm-count');
@@ -674,7 +686,7 @@
   let communityEntries = [];
 
   try {
-    const commRes = await fetch('./community.json');
+    const commRes = await fetch('./showcase.json');
     if (commRes.ok) {
       const commData = await commRes.json();
       communityEntries = (Array.isArray(commData.entries) ? commData.entries : []).filter(e => !e.hidden);
@@ -696,7 +708,9 @@
       const siteHref = safeHttpUrl(item.url);
       const itemTitle = (lang === 'en' && item.title_en) ? item.title_en : item.title;
       const itemRole = (lang === 'en' && item.role_en) ? item.role_en : (item.role || locThemeTitle(tm));
-      const itemDesc = (lang === 'en' && item.description_en) ? item.description_en : (item.description || '');
+      const itemDesc = (lang === 'en' && (item.summary_en || item.description_en))
+        ? (item.summary_en || item.description_en)
+        : (item.summary || item.description || '');
       const commThumbHtml = tm.preview
         ? `<a class="card-thumb-link" href="${escapeHtml(siteHref)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(tm.preview)}" alt="${escapeHtml(itemTitle)}" width="640" height="400" loading="lazy"></a>`
         : '';
@@ -783,16 +797,12 @@
     const theme = subTheme.value;
     const tm = themeMetaMap[theme] || { title: theme };
     const snippet = {
-      id: `${author.toLowerCase()}-${theme}`,
-      title: subTitle.value.trim() || `${author}의 ${tm.title}`,
       author,
-      github: `https://github.com/${author}`,
+      title: subTitle.value.trim() || `${author}의 ${tm.title}`,
       theme,
       url: subUrl.value.trim() || `https://${author}.github.io/portfolio-gallery/`,
-      role: 'Community Maker',
-      description: subDesc.value.trim() || 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
-      tags: [tm.title, '포트폴리오'],
-      addedAt: new Date().toISOString().slice(0, 10)
+      summary: subDesc.value.trim() || 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
+      date: new Date().toISOString().slice(0, 10)
     };
     subPreview.textContent = JSON.stringify(snippet, null, 2);
   }
@@ -830,6 +840,7 @@
     });
     document.getElementById('hero-lead').innerHTML = t.heroLead;
     document.getElementById('comm-lead').innerHTML = t.commLead;
+    document.getElementById('boundary-box').innerHTML = t.boundaryBox;
     document.getElementById('step-1').innerHTML = t.step1;
     document.getElementById('step-2').innerHTML = t.step2;
     document.getElementById('step-3').innerHTML = t.step3;

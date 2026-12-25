@@ -1,16 +1,37 @@
 # Portfolio Gallery
 
-> Turn any developer's or student's GitHub repositories into interactive 3D visual portfolios from one standard `portfolio.json` — zero build, privacy-first, and agent-native.
+> Turn any developer's or student's GitHub repositories into interactive 3D visual portfolios from one standard `portfolio.json` — zero build, zero server, privacy-first, and agent-native.
+
+## Operating Principles & Repository Boundaries
+- **Zero-Cost Self-Hosted**: No central backend server or database is operated. Every user hosts their own portfolio on their own GitHub account & free GitHub Pages.
+- **Data vs. Theme Separation**:
+  - **Personal Data (`data/portfolio.json`)**: NEVER commit or PR personal portfolio data to the upstream repo (`redsunjin/portfolio-gallery`). Keep it strictly in each user's own repo/local workspace.
+  - **Allowed Upstream PRs**:
+    1. New shared themes (`themes/<id>/index.html` + `registry.json`)
+    2. Community showcase link registration (`showcase.json` — link entry only)
+    3. Bug fixes and feature improvements
+
+## AI Coding Agent Behavioral Rules
+1. **When asked "Make my portfolio"**:
+   - Generate `data/portfolio.json` in the user's own repo/local workspace (NEVER PR personal data upstream).
+   - Strip `url` and `description` from every `private: true` entry and run `node scripts/pg.mjs verify` to confirm zero privacy leaks.
+2. **When asked "Build and share a new theme"**:
+   - Create a single-file Zero-Build HTML at `themes/<id>/index.html` supporting `?user=`, `?data=`, and `#portfolio-data` (exact `<script type="module">` tag) and register it in `registry.json`.
+   - For 3D selection outlines, avoid 1px `THREE.LineLoop` (WebGL Windows limit); use a **Hollow 3D Ribbon Outline Mesh** (`BufferGeometry` + `MeshBasicMaterial({ side: THREE.DoubleSide })`), keep selected object colors natural (`emissiveIntensity = 0`), and highlight only the gold outline ribbon.
+3. **When asked "Add my portfolio to the community"**:
+   - Never PR personal data files. Append ONLY 1 link entry (`author`, `title`, `theme`, `url`, `summary`, `date`) to `showcase.json` and run `node scripts/pg.mjs verify`.
 
 ## Key Files for LLMs & Coding Agents
 - Architecture & Rules for Agents: /AGENTS.md
 - Agent Creation Skill: /integrations/skills/portfolio-gallery/SKILL.md
 - Theme Catalog Registry: /registry.json
-- Community Showcase Registry: /community.json
+- Community Showcase Registry: /showcase.json
+- Community Governance & Safety: /GOVERNANCE.md
 - Standard Data Schema: /schema/portfolio.schema.json
 - Official Demo Dataset: /data/portfolio.json
 - Minimal Starter Dataset: /data/portfolio.example.json
 - Verification & Export CLI: /scripts/pg.mjs
+- Roadmap (Multi-tree & Non-dev): /ROADMAP.md
 
 ## Live Themes (All 10 3D Interactive, Single-File, Zero-Build)
 - `tree-3d` (그루): /themes/tree-3d/index.html — 3D sculpted tree (owners = branches, repos = leaves, releases = glowing fruits)
@@ -26,5 +47,5 @@
 
 ## Quick CLI Commands (Node.js 18+, Zero Dependencies)
 - Collect GitHub data: `node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`
-- Verify registry, schema, privacy, community: `node scripts/pg.mjs verify`
+- Verify registry, schema, privacy, XSS, showcase: `node scripts/pg.mjs verify`
 - Export single deployable HTML: `node scripts/pg.mjs export <theme-id> --out dist/<theme-id>.html`

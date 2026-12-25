@@ -21,24 +21,24 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify live reachability of community.json entries
+      - name: Verify live reachability of showcase.json entries
         run: |
           node -e '
             const fs = require("node:fs");
-            const data = JSON.parse(fs.readFileSync("community.json", "utf8"));
+            const data = JSON.parse(fs.readFileSync("showcase.json", "utf8"));
             const entries = (data.entries || []).filter(e => !e.hidden);
             (async () => {
-              const rows = ["### 🩺 Weekly Community Link Health Check", "", "| ID | Author | URL | Status |", "| :--- | :--- | :--- | :---: |"];
+              const rows = ["### 🩺 Weekly Community Showcase Link Health Check", "", "| Author | Title | URL | Status |", "| :--- | :--- | :--- | :---: |"];
               let failed = 0;
               for (const e of entries) {
                 try {
                   const r = await fetch(e.url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(8000) });
                   const ok = r.ok && /^https:\/\//i.test(r.url || e.url);
                   if (!ok) failed++;
-                  rows.push(`| ${e.id} | @${e.author} | ${e.url} | ${ok ? "✅ " + r.status : "❌ " + r.status} |`);
+                  rows.push(`| @${e.author} | ${e.title} | ${e.url} | ${ok ? "✅ " + r.status : "❌ " + r.status} |`);
                 } catch (err) {
                   failed++;
-                  rows.push(`| ${e.id} | @${e.author} | ${e.url} | ❌ Error |`);
+                  rows.push(`| @${e.author} | ${e.title} | ${e.url} | ❌ Error |`);
                 }
               }
               const report = rows.join("\n");

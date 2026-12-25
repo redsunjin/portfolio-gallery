@@ -33,39 +33,45 @@
 
 ---
 
-## 나만의 갤러리 만들기 (학생·개발자 5분 가이드)
+## 운영 원칙 및 역할 경계
 
-별도의 번들러나 `npm install` 없이 **Node.js 18 이상**만 있으면 바로 시작할 수 있습니다.
+- **제로-코스트 개인 운영**: 운영자가 별도 서버나 DB를 제공하지 않으며, 모든 사용자는 자신의 GitHub 계정과 무료 **GitHub Pages** 위에서 직접 운영합니다.
+- **데이터와 테마의 분리**:
+  - **개인 포트폴리오 데이터(`data/portfolio.json`)**: 원본 레포(`redsunjin/portfolio-gallery`)에 올리지 않고, 반드시 **각자의 개인 레포**에서만 관리합니다.
+  - **원본 오픈소스 레포에 PR하는 것**:
+    1. 새로운 공용 테마 (`themes/<id>/index.html` + `registry.json`)
+    2. 내가 만든 포트폴리오 사이트 링크 등록 ([`showcase.json`](./showcase.json))
+    3. 버그 수정 및 기능 개선
 
-### 1단계. 설치 없이 먼저 체험해 보기
-갤러리 허브(https://redsunjin.github.io/portfolio-gallery/) 상단의 **「내 GitHub으로 바로 체험」** 입력창에 내 GitHub 아이디를 넣으면, 공개 저장소가 언어별 그룹으로 자동 정리되어 10개 3D 테마에서 즉시 열립니다. (저장소에 `Homepage` URL을 등록해 두면 자동으로 출시작 열매·행성·표지로 전시됩니다!)
+---
 
-### 2단계. 내 저장소로 Fork하고 데이터 수집하기
+## 개인 포트폴리오 시작 방법 3가지 (Node.js 18+ · 의존성 0)
+
+| 방법 | 추천 대상 | 진행 순서 |
+| :--- | :--- | :--- |
+| **1. `Use this template` *(추천)*** | 과거 커밋 없는 깨끗한 내 새 레포로 시작하고 싶을 때 | **Use this template** 클릭 → `data/portfolio.json` 교체 → GitHub Pages 켜기 |
+| **2. `Fork` (+ `Sync fork`)** | 원본에 새 3D 테마가 추가될 때마다 계속 업데이트받고 싶을 때 | **Fork** 클릭 → 내 데이터 수집 → 새 테마 출시 시 **Sync fork** |
+| **3. `Clone` + 단일 HTML `export`** | 기존 블로그·프로필 레포에 파일 1장만 얹고 싶을 때 | `node scripts/pg.mjs export <theme-id>`로 단일 HTML 추출 후 배포 |
+
+### 빠른 CLI 실행 (내 개인 레포 / 로컬)
 ```bash
-# 1) 이 저장소를 Fork한 뒤 내 PC에 클론
-git clone https://github.com/<내-아이디>/portfolio-gallery.git
-cd portfolio-gallery
-
-# 2) 내 GitHub 공개 저장소 자동 수집 (data/portfolio.json 생성)
+# 1) 내 GitHub 공개 저장소 자동 수집 (data/portfolio.json 생성)
 node scripts/pg.mjs fetch --user <내-아이디>
 
 # (선택) 조직 저장소와 비공개 저장소(자동 익명화)까지 함께 수집할 때:
 GITHUB_TOKEN=<내-토큰> node scripts/pg.mjs fetch --user <내-아이디> --orgs org1,org2
+
+# 2) 레지스트리 · 스키마 · 프라이버시 · XSS · showcase.json 자동 검증
+node scripts/pg.mjs verify
+
+# 3) (선택) 원하는 테마 1개만 단일 HTML 파일 1장으로 내보내기
+node scripts/pg.mjs export tree-3d --out dist/index.html
 ```
 > **프라이버시 원칙**: 비공개 저장소는 이름·설명·URL을 완전히 제거하고 익명 요소로만 저장하므로, 보안 걱정 없이 내가 쏟은 노력의 밀도를 안전하게 보여줄 수 있습니다.
 
-### 3단계. 검증 후 GitHub Pages로 공개하기
-```bash
-# 스키마 · 프라이버시 · 레지스트리 자동 검증
-node scripts/pg.mjs verify
-
-# (선택) 원하는 테마 1개만 단일 HTML 파일 1장으로 내보내기
-node scripts/pg.mjs export tree-3d --out dist/index.html
-```
-저장소에 커밋·푸시한 뒤 GitHub 저장소의 **Settings → Pages → Branch: `main` / `/ (root)`**를 켜면 나만의 포트폴리오 갤러리 사이트가 열립니다.
-
-### 4단계. 🌍 갤러리 커뮤니티에 내 포트폴리오 등록·홍보하기
-배포가 끝났다면 허브 상단의 **「+ 내 갤러리 등록」** 버튼으로 JSON을 자동 생성해 [community.json](./community.json)에 추가하고 PR을 보내주세요! 공식 허브의 **갤러리 커뮤니티**에 함께 소개됩니다.
+### 🌍 커뮤니티 쇼케이스 & 소통
+- **내 포트폴리오 등록(PR)**: 개인 `data/portfolio.json`이 아니라 완성된 사이트 링크 1건만 [`showcase.json`](./showcase.json)(`author`, `title`, `theme`, `url`, `summary`, `date`)에 추가해 PR을 보내주세요! 승인·안전 규칙은 [GOVERNANCE.md](./GOVERNANCE.md)에서 투명하게 확인하실 수 있습니다.
+- **질문 · 테마 아이디어 제안**: [GitHub Discussions](https://github.com/redsunjin/portfolio-gallery/discussions) 및 [GitHub Issues](https://github.com/redsunjin/portfolio-gallery/issues)를 이용해 주세요.
 
 ---
 
@@ -79,7 +85,7 @@ node scripts/pg.mjs export tree-3d --out dist/index.html
 
 ### 에이전트에게 바로 건네볼 프롬프트 예시
 - *"이 레포의 `AGENTS.md`와 `SKILL.md`를 읽고, 내 GitHub 작업을 **해저 탐험(3D)** 테마로 만들어줘."*
-- *"내 배포 URL(`https://...`)을 `community.json`에 등록하고 `pg verify`까지 통과시켜줘."*
+- *"내 배포 URL(`https://...`)을 `showcase.json`에 등록하고 `pg verify`까지 통과시켜줘."*
 
 ---
 
@@ -94,4 +100,4 @@ node scripts/pg.mjs export tree-3d --out dist/index.html
 
 ## 함께 만들기 (Contributing)
 
-새로운 시각 테마(`themes/<id>/index.html`)나 커뮤니티 쇼케이스(`community.json`) PR을 언제든 환영합니다! 자세한 규칙은 [CONTRIBUTING.md](./CONTRIBUTING.md)를 참고하세요.
+새로운 시각 테마(`themes/<id>/index.html`)나 커뮤니티 쇼케이스 링크(`showcase.json`) PR을 언제든 환영합니다! 자세한 규칙은 [CONTRIBUTING.md](./CONTRIBUTING.md)와 [GOVERNANCE.md](./GOVERNANCE.md)를 참고하세요.

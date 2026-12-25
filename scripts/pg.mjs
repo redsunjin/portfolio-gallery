@@ -92,27 +92,27 @@ function runVerify(targetThemeId) {
   verifyDataFile('data/portfolio.json', errors);
   verifyDataFile('data/portfolio.example.json', errors);
 
-  // Verify community.json showcase registry if present
-  const commPath = path.resolve(ROOT, 'community.json');
-  if (fs.existsSync(commPath)) {
+  // Verify showcase.json community registry if present
+  const showcasePath = path.resolve(ROOT, 'showcase.json');
+  if (fs.existsSync(showcasePath)) {
     try {
-      const comm = readJson('community.json');
-      if (!Array.isArray(comm.entries)) {
-        errors.push('community.json: entries must be an array.');
+      const sc = readJson('showcase.json');
+      if (!Array.isArray(sc.entries)) {
+        errors.push('showcase.json: entries must be an array.');
       } else {
-        for (const entry of comm.entries) {
-          if (!entry.id || !entry.title || !entry.author || !entry.theme || !entry.url) {
-            errors.push(`community.json: entry "${entry.id || '?'}" is missing required fields (id, title, author, theme, url).`);
+        for (const entry of sc.entries) {
+          if (!entry.author || !entry.title || !entry.theme || !entry.url || !entry.summary || !entry.date) {
+            errors.push(`showcase.json: entry by "${entry.author || '?'}" is missing required fields (author, title, theme, url, summary, date).`);
           } else if (!/^https:\/\//i.test(entry.url)) {
-            errors.push(`community.json: entry "${entry.id}" url must use https://.`);
+            errors.push(`showcase.json: entry by "${entry.author}" url must use https://.`);
           }
           if (entry.hidden !== undefined && typeof entry.hidden !== 'boolean') {
-            errors.push(`community.json: entry "${entry.id}" hidden field must be a boolean.`);
+            errors.push(`showcase.json: entry by "${entry.author}" hidden field must be a boolean.`);
           }
         }
       }
     } catch (e) {
-      errors.push(`community.json: ${e.message}`);
+      errors.push(`showcase.json: ${e.message}`);
     }
   }
 

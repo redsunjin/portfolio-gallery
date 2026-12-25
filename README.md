@@ -35,37 +35,45 @@ All themes are **zero-build single-file HTML** powered by Three.js ESM CDN, supp
 
 ---
 
-## 5-Minute Quick Start (Zero Dependencies · Node.js 18+)
+## Operating Principles & Repository Boundaries
 
-### 1. Try Instantly in Your Browser (No Setup)
-Open **https://redsunjin.github.io/portfolio-gallery/** and enter your GitHub username in **"Try Live with GitHub ID"**. Your public repos are grouped by language across all 10 3D themes, and any repo with a `Homepage` URL automatically appears as a featured release!
+- **Zero-Cost Self-Hosted**: No central server or database is operated. Every user hosts their portfolio on their own GitHub account and free **GitHub Pages**.
+- **Data vs. Theme Separation**:
+  - **Personal data (`data/portfolio.json`)**: Keep strictly in **your own personal repository** — never commit or PR personal data to the upstream repo (`redsunjin/portfolio-gallery`).
+  - **What to PR to this upstream open-source repo**:
+    1. New shared themes (`themes/<id>/index.html` + `registry.json`)
+    2. Your live portfolio site link in [`showcase.json`](./showcase.json)
+    3. Bug fixes and feature improvements
 
-### 2. Fork & Collect Your GitHub Snapshot
+---
+
+## 3 Ways to Start Your Own Portfolio (Zero Dependencies · Node.js 18+)
+
+| Method | Best For | How It Works |
+| :--- | :--- | :--- |
+| **1. `Use this template` *(Recommended)*** | Clean start with zero prior commit history | Click **Use this template** on GitHub → replace `data/portfolio.json` → enable GitHub Pages |
+| **2. `Fork` (+ `Sync fork`)** | Receiving new community 3D themes automatically | Click **Fork** → collect your `data/portfolio.json` → use **Sync fork** whenever new themes ship |
+| **3. `Clone` + Single-HTML `export`** | Embedding 1 HTML file into an existing blog/profile repo | Run `node scripts/pg.mjs export <theme-id> --out dist/index.html` and upload that single file |
+
+### Quick CLI Steps (Local or Personal Repo)
 ```bash
-# 1) Fork this repo and clone your fork
-git clone https://github.com/<your-id>/portfolio-gallery.git
-cd portfolio-gallery
-
-# 2) Fetch your public GitHub repositories into data/portfolio.json
+# 1) Fetch your public GitHub repositories into data/portfolio.json
 node scripts/pg.mjs fetch --user <your-id>
 
 # (Optional) Include organizations and anonymized private repositories:
 GITHUB_TOKEN=<your-token> node scripts/pg.mjs fetch --user <your-id> --orgs org1,org2
+
+# 2) Validate registry, schema, privacy, XSS safety & showcase.json
+node scripts/pg.mjs verify
+
+# 3) (Optional) Bundle any theme + your data into a single standalone HTML file
+node scripts/pg.mjs export tree-3d --out dist/index.html
 ```
 > **Privacy-First**: Private repositories are stripped of names, descriptions, and URLs and rendered strictly as anonymous visual elements so you can safely show the true volume of your work.
 
-### 3. Verify & Publish Free on GitHub Pages
-```bash
-# Validate registry, schema, privacy, XSS safety & community showcase
-node scripts/pg.mjs verify
-
-# (Optional) Bundle any theme + your data into a single standalone HTML file
-node scripts/pg.mjs export tree-3d --out dist/index.html
-```
-Push to your fork and enable **Settings → Pages → Branch: `main` / `/ (root)`** to publish your own live gallery.
-
-### 4. 🌍 Showcase Your Portfolio in the Community
-Click **"+ Submit Portfolio"** in the hub to generate your `community.json` entry and open a Pull Request to be featured alongside other makers!
+### 🌍 Community Showcase & Discussions
+- **Showcase your site**: Click **"+ Submit Portfolio (PR)"** in the hub (or edit [`showcase.json`](./showcase.json) with `author`, `title`, `theme`, `url`, `summary`, `date`) and open a PR — see [GOVERNANCE.md](./GOVERNANCE.md) for our transparent approval rules.
+- **Questions & Theme Ideas**: Join us on [GitHub Discussions](https://github.com/redsunjin/portfolio-gallery/discussions) or open a [GitHub Issue](https://github.com/redsunjin/portfolio-gallery/issues).
 
 ---
 
@@ -78,7 +86,7 @@ This repo provides three machine-friendly entrypoints:
 
 **Example prompts to try with your coding agent:**
 - *"Read `AGENTS.md` and `SKILL.md` in this repo, then build a new 3D underwater reef theme and verify it with `pg verify`."*
-- *"Add my deployed GitHub Pages portfolio URL to `community.json` and run `node scripts/pg.mjs verify`."*
+- *"Add my deployed GitHub Pages portfolio URL to `showcase.json` and run `node scripts/pg.mjs verify`."*
 
 ---
 
@@ -92,4 +100,4 @@ This repo provides three machine-friendly entrypoints:
 
 ## Contributing
 
-New single-file themes (`themes/<id>/index.html`) and community showcase entries (`community.json`) are always welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
+New single-file themes (`themes/<id>/index.html`) and community showcase links (`showcase.json`) are always welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) and [GOVERNANCE.md](./GOVERNANCE.md) for details.

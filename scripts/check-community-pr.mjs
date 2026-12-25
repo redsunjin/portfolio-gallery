@@ -4,7 +4,7 @@
  *
  * Security-first design:
  *  - Runs in unprivileged `pull_request` context (read-only token, zero secrets needed)
- *  - Validates scope (community.json-only), append-only integrity, author ownership,
+ *  - Validates scope (showcase.json-only), append-only integrity, author ownership,
  *    strict HTTPS/non-SSRF/non-shortener URL safety, live HTTP 200 reachability,
  *    and asymmetric quorum (listing vs. delisting + 72h cooling-off).
  */
@@ -77,14 +77,15 @@ async function main() {
   const maintainers = new Set(maintainersRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
   const approvers = new Set(JSON.parse(approvalsRaw).map(s => String(s).toLowerCase()));
 
-  const baseData = readJsonFromRef(baseRef, 'community.json');
-  const headData = JSON.parse(fs.readFileSync('community.json', 'utf8'));
+  const baseData = readJsonFromRef(baseRef, 'showcase.json');
+  const headData = JSON.parse(fs.readFileSync('showcase.json', 'utf8'));
 
   const baseEntries = Array.isArray(baseData.entries) ? baseData.entries : [];
   const headEntries = Array.isArray(headData.entries) ? headData.entries : [];
 
-  const baseById = new Map(baseEntries.map(e => [e.id, e]));
-  const headById = new Map(headEntries.map(e => [e.id, e]));
+  const entryKey = e => e.id || `${String(e.author || '').toLowerCase()}::${e.url}`;
+  const baseById = new Map(baseEntries.map(e => [entryKey(e), e]));
+  const headById = new Map(headEntries.map(e => [entryKey(e), e]));
   const existingAuthors = new Set(
     baseEntries.filter(e => !e.hidden).map(e => String(e.author || '').toLowerCase()).filter(Boolean)
   );
