@@ -1,0 +1,55 @@
+{
+  "version": "1.0.0",
+  "hubTitle": "Portfolio Gallery",
+  "defaultData": "./data/portfolio.json",
+  "themes": [
+    {
+      "id": "tree-3d",
+      "title": "그루",
+      "subtitle": "배움과 작업의 나무",
+      "icon": "🌳",
+      "status": "live",
+      "category": "3D",
+      "tags": ["three.js", "3d", "nature", "interactive", "single-file"],
+      "author": "redsunjin",
+      "entry": "./themes/tree-3d/index.html",
+      "description": "하나의 나무에 계정·조직은 큰 가지, 저장소는 잎, 외부 출시작은 빛나는 열매로 피어나는 3D 인터랙티브 포트폴리오입니다."
+    },
+    {
+      "id": "forest-2d",
+      "title": "숲",
+      "subtitle": "조직별 나무가 모여 이루는 숲",
+      "icon": "🌲",
+      "status": "planned",
+      "category": "2D SVG",
+      "tags": ["svg", "2d", "lightweight", "nature"],
+      "author": "redsunjin",
+      "entry": "https://redsunjin.github.io/.github/forest.html",
+      "description": "각 계정과 조직을 독립된 나무로 배치하고 시점을 좌우로 회전하며 탐색하는 초경량 2D SVG 테마입니다."
+    },
+    {
+      "id": "constellation",
+      "title": "별자리",
+      "subtitle": "밤하늘에 수놓은 작업의 궤적",
+      "icon": "✨",
+      "status": "idea",
+      "category": "Canvas / 3D",
+      "tags": ["space", "constellation", "canvas"],
+      "author": "community",
+      "entry": "",
+      "description": "조직을 별자리, 저장소를 별, 출시작을 빛나는 행성으로 연결해 탐색하는 테마입니다. PR을 기다립니다."
+    },
+    {
+      "id": "bookshelf",
+      "title": "서재",
+      "subtitle": "한 권씩 꺼내 보는 프로젝트 기록",
+      "icon": "📚",
+      "status": "idea",
+      "category": "Editorial / 2D",
+      "tags": ["books", "editorial", "archive"],
+      "author": "community",
+      "entry": "",
+      "description": "조직별 책장에 저장소를 책으로 꽂아두고 클릭해 README와 출시작을 펼쳐보는 서재 테마입니다."
+    }
+  ]
+}

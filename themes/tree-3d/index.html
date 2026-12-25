@@ -228,11 +228,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// Load standard portfolio.json (supports ?data=... query parameter)
+// Load standard portfolio.json (supports embedded #portfolio-data for standalone export, or ?data=...)
 const params = new URLSearchParams(location.search);
 const dataUrl = params.get('data') || '../../data/portfolio.json';
 
 async function loadPortfolioData(url) {
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) {
+    return JSON.parse(embedded.textContent);
+  }
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to load ${url}`);
   return res.json();

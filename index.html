@@ -13,33 +13,15 @@
     --edge: rgba(118, 140, 118, 0.28);
     --accent: #2c6e49;
     --accent-soft: rgba(44, 110, 73, 0.12);
-    --warm: #d97724;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--paper); color: var(--ink);
-    line-height: 1.55;
-  }
-  .wrap {
-    max-width: 1080px; margin: 0 auto;
-    padding: 40px clamp(16px, 4vw, 36px) 72px;
-  }
-  header {
-    display: flex; flex-direction: column; gap: 10px;
-    padding-bottom: 28px; border-bottom: 1px solid var(--edge);
-  }
-  .eyebrow {
-    font-size: 12px; font-weight: 700; letter-spacing: .12em;
-    color: var(--accent); text-transform: uppercase;
-  }
-  h1 {
-    margin: 0; font-size: clamp(2rem, 5vw, 3.1rem);
-    letter-spacing: -.04em; line-height: 1.08;
-  }
-  .lead {
-    margin: 0; max-width: 680px; font-size: 1.02rem; color: var(--muted);
-  }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 36px) 72px; }
+  header { display: flex; flex-direction: column; gap: 10px; padding-bottom: 26px; border-bottom: 1px solid var(--edge); }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: -.04em; line-height: 1.08; }
+  .lead { margin: 0; max-width: 720px; font-size: 1.02rem; color: var(--muted); }
   .stats-pill {
     display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center;
     margin-top: 8px; padding: 8px 14px; border-radius: 999px;
@@ -48,14 +30,24 @@
   }
   .stats-pill strong { color: var(--ink); }
 
-  .section-title {
-    margin: 34px 0 14px; font-size: 1.15rem; letter-spacing: -.02em;
-    display: flex; align-items: center; justify-content: space-between;
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    margin: 28px 0 16px;
   }
-  .grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 18px;
+  .toolbar h2 { margin: 0; font-size: 1.15rem; }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .filter-group input {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--card); color: var(--ink); font: inherit; font-size: 13px; min-width: 200px;
   }
+  .tab {
+    height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge);
+    background: var(--card); color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+  }
+  .tab.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
   .card {
     display: flex; flex-direction: column; justify-content: space-between;
     background: var(--card); border: 1px solid var(--edge); border-radius: 18px;
@@ -63,7 +55,7 @@
     transition: transform .16s, border-color .2s;
   }
   .card:hover { transform: translateY(-2px); border-color: var(--accent); }
-  .card.is-planned { opacity: .78; }
+  .card.is-planned { opacity: .82; }
   .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
   .icon { font-size: 1.8rem; line-height: 1; }
   .badge {
@@ -71,9 +63,11 @@
     background: var(--accent-soft); color: var(--accent); letter-spacing: .04em;
   }
   .badge.is-idea { background: rgba(120, 130, 120, 0.14); color: var(--muted); }
-  .card h2 { margin: 0 0 4px; font-size: 1.25rem; letter-spacing: -.02em; }
+  .card h3 { margin: 0 0 4px; font-size: 1.25rem; letter-spacing: -.02em; }
   .card .sub { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--accent); }
-  .card p { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+  .card p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 16px; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--paper); color: var(--muted); border: 1px solid var(--edge); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -89,19 +83,12 @@
     border-radius: 18px; padding: 22px 24px;
   }
   .howto h2 { margin: 0 0 10px; font-size: 1.15rem; }
-  .steps {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px; margin-top: 12px;
-  }
-  .step {
-    padding: 14px; border-radius: 12px; background: var(--paper);
-    border: 1px solid var(--edge); font-size: 13.5px;
-  }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
+  .step { padding: 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--edge); font-size: 13.5px; }
   .step strong { display: block; margin-bottom: 4px; color: var(--accent); }
   code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12.5px; background: rgba(44, 110, 73, 0.1);
-    padding: 1px 5px; border-radius: 5px;
+    font-size: 12.5px; background: rgba(44, 110, 73, 0.1); padding: 1px 5px; border-radius: 5px;
   }
   footer {
     margin-top: 40px; font-size: 13px; color: var(--muted);
@@ -113,101 +100,53 @@
 <body>
 <main class="wrap">
   <header>
-    <span class="eyebrow">OPEN SOURCE · PORTFOLIO GALLERY</span>
+    <span class="eyebrow">AGENT-NATIVE OPEN SOURCE · PORTFOLIO GALLERY</span>
     <h1>Portfolio Gallery</h1>
     <p class="lead">
       GitHub 저장소와 README 데이터를 하나의 표준 JSON(<code>portfolio.json</code>)으로 모아,
-      빌드 없이 GitHub Pages에서 다양한 시각 테마로 표현하는 오픈소스 프로젝트입니다.
-      비공개 저장소는 이름과 링크 없이 익명으로 담아, 공개할 수 없는 노력의 밀도까지 함께 보여줍니다.
+      AI 에이전트 또는 커뮤니티 테마로 다양한 시각 포트폴리오를 만들고 GitHub Pages에서 운영하는 오픈소스입니다.
     </p>
     <div class="stats-pill" id="stats">데이터를 불러오는 중...</div>
   </header>
 
-  <div class="section-title">
-    <span>테마 갤러리</span>
+  <div class="toolbar">
+    <h2>테마 갤러리 (<span id="theme-count">0</span>)</h2>
+    <div class="filter-group">
+      <button class="tab is-active" data-status="all" type="button">전체</button>
+      <button class="tab" data-status="live" type="button">Live</button>
+      <button class="tab" data-status="planned" type="button">Planned / Idea</button>
+      <input id="hub-search" type="search" placeholder="테마·태그 검색..." aria-label="테마 검색">
+    </div>
   </div>
 
-  <section class="grid">
-    <article class="card">
-      <div>
-        <div class="card-top">
-          <span class="icon">🌳</span>
-          <span class="badge">LIVE · 1호 테마</span>
-        </div>
-        <h2>그루</h2>
-        <div class="sub">배움과 작업의 나무 (3D Tree)</div>
-        <p>
-          하나의 나무에 계정·조직은 큰 가지, 저장소는 잎, 외부 출시작은 빛나는 열매로 피어납니다.
-          360도 회전, 가지별 확대, 검색 하이라이트, 밤 모드를 단일 HTML 스크립트로 제공합니다.
-        </p>
-      </div>
-      <div class="actions">
-        <a class="btn primary" href="./themes/tree-3d/index.html">그루 열기 ↗</a>
-        <a class="btn" href="./themes/tree-3d/index.html?data=../../data/portfolio.example.json">샘플 데이터 보기</a>
-      </div>
-    </article>
-
-    <article class="card is-planned">
-      <div>
-        <div class="card-top">
-          <span class="icon">🌲</span>
-          <span class="badge is-idea">PLANNED</span>
-        </div>
-        <h2>숲 (2D Forest)</h2>
-        <div class="sub">조직별 나무가 모여 이루는 숲</div>
-        <p>
-          각 계정과 조직을 독립된 나무로 배치하고 시점을 좌우로 회전하며 탐색하는 초경량 2D SVG 테마입니다.
-        </p>
-      </div>
-      <div class="actions">
-        <a class="btn" href="https://redsunjin.github.io/.github/forest.html" target="_blank" rel="noopener noreferrer">참고 데모 보기 ↗</a>
-      </div>
-    </article>
-
-    <article class="card is-planned">
-      <div>
-        <div class="card-top">
-          <span class="icon">✨</span>
-          <span class="badge is-idea">OPEN FOR PR</span>
-        </div>
-        <h2>별자리 · 서재 · 연대기</h2>
-        <div class="sub">커뮤니티 테마 제안 환영</div>
-        <p>
-          똑같은 <code>portfolio.json</code>만 읽으면 어떤 표현 방식이든 새 테마로 추가할 수 있습니다.
-          단일 HTML 파일 하나로 나만의 포트폴리오 표현법을 공유해 보세요.
-        </p>
-      </div>
-      <div class="actions">
-        <a class="btn" href="./CONTRIBUTING.md">테마 기여 방법</a>
-      </div>
-    </article>
-  </section>
+  <section class="grid" id="gallery-grid"></section>
 
   <section class="howto">
-    <h2>내 GitHub으로 5분 만에 시작하기</h2>
+    <h2>내 GitHub으로 만들고 운영하는 3단계</h2>
     <div class="steps">
       <div class="step">
-        <strong>1. 저장소 Fork</strong>
-        이 저장소를 내 GitHub 계정으로 Fork 합니다. 별도 빌드 도구나 서버가 필요 없습니다.
+        <strong>1. GitHub 데이터 수집</strong>
+        <code>node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 저장소를 모읍니다. 비공개 저장소는 자동 익명화됩니다.
       </div>
       <div class="step">
-        <strong>2. 데이터 채우기</strong>
-        <code>node scripts/fetch-github.mjs</code>를 실행하거나 <code>data/portfolio.json</code>을 직접 편집합니다.
+        <strong>2. 에이전트로 새 테마 제작 &amp; 검증</strong>
+        <code>integrations/skills/portfolio-gallery</code> 스킬로 새 테마를 만들고 <code>node scripts/pg.mjs verify</code>로 프라이버시와 스키마를 검증합니다.
       </div>
       <div class="step">
-        <strong>3. GitHub Pages 켜기</strong>
-        Settings → Pages에서 브랜치를 연결하면 내 포트폴리오 갤러리가 바로 공개됩니다.
+        <strong>3. 갤러리 운영 또는 단일 HTML 배포</strong>
+        저장소 전체를 GitHub Pages로 열거나, <code>node scripts/pg.mjs export tree-3d</code>로 단일 HTML 1장으로 내보내 배포합니다.
       </div>
     </div>
   </section>
 
   <footer>
-    <span>MIT License · Zero-Build Single-Script Architecture</span>
-    <span>Data schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
+    <span>MIT License · Inspired by <a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener noreferrer">HKUDS/Game-Anything</a></span>
+    <span>Registry: <a href="./registry.json">registry.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
   </footer>
 </main>
 
 <script type="module">
+  // 1. Load user portfolio stats
   try {
     const res = await fetch('./data/portfolio.json');
     if (!res.ok) throw new Error('fetch failed');
@@ -216,10 +155,80 @@
     const priv = repos.filter(r => r.private).length;
     const fruits = Object.values(data.releases || {}).reduce((s, a) => s + a.length, 0);
     document.getElementById('stats').innerHTML =
-      `현재 적용된 데이터: <strong>${data.meta.author}</strong> · ${data.meta.date} · 조직 <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>(비공개 ${priv}) · 출시작 <strong>${fruits}</strong>`;
+      `현재 데이터: <strong>${data.meta.author}</strong> · ${data.meta.date} · 조직 <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>(비공개 ${priv}) · 출시작 <strong>${fruits}</strong>`;
   } catch {
     document.getElementById('stats').textContent = '표준 portfolio.json 데이터를 연결하면 요약이 표시됩니다.';
   }
+
+  // 2. Load registry.json and render interactive gallery
+  const regRes = await fetch('./registry.json');
+  const registry = await regRes.json();
+  const grid = document.getElementById('gallery-grid');
+  const countEl = document.getElementById('theme-count');
+  let statusFilter = 'all';
+  let query = '';
+
+  function renderGallery() {
+    const q = query.trim().toLowerCase();
+    const items = registry.themes.filter(t => {
+      if (statusFilter === 'live' && t.status !== 'live') return false;
+      if (statusFilter === 'planned' && t.status === 'live') return false;
+      if (q) {
+        const hay = `${t.id} ${t.title} ${t.subtitle} ${t.description} ${(t.tags || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    countEl.textContent = String(items.length);
+    grid.innerHTML = '';
+
+    items.forEach(t => {
+      const card = document.createElement('article');
+      card.className = `card ${t.status !== 'live' ? 'is-planned' : ''}`;
+      const badgeLabel = t.status === 'live' ? `LIVE · ${t.category}` : t.status.toUpperCase();
+      const badgeClass = t.status === 'live' ? 'badge' : 'badge is-idea';
+
+      let actionsHtml = '';
+      if (t.status === 'live' && t.entry) {
+        actionsHtml = `
+          <a class="btn primary" href="${t.entry}">${t.title} 열기 ↗</a>
+          <a class="btn" href="${t.entry}?data=../../data/portfolio.example.json">샘플 보기</a>`;
+      } else if (t.entry && t.entry.startsWith('http')) {
+        actionsHtml = `<a class="btn" href="${t.entry}" target="_blank" rel="noopener noreferrer">참고 데모 ↗</a>`;
+      } else {
+        actionsHtml = `<a class="btn" href="./CONTRIBUTING.md">테마 기여하기</a>`;
+      }
+
+      card.innerHTML = `
+        <div>
+          <div class="card-top">
+            <span class="icon">${t.icon || '🎨'}</span>
+            <span class="${badgeClass}">${badgeLabel}</span>
+          </div>
+          <h3>${t.title}</h3>
+          <div class="sub">${t.subtitle}</div>
+          <p>${t.description}</p>
+          <div class="tags">${(t.tags || []).map(tag => `<span class="tag">#${tag}</span>`).join('')}</div>
+        </div>
+        <div class="actions">${actionsHtml}</div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      statusFilter = btn.dataset.status;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('is-active', b === btn));
+      renderGallery();
+    });
+  });
+  document.getElementById('hub-search').addEventListener('input', e => {
+    query = e.target.value;
+    renderGallery();
+  });
+
+  renderGallery();
 </script>
 </body>
 </html>
