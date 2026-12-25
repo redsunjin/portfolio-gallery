@@ -49,6 +49,8 @@ When creating or editing any theme at `themes/<id>/index.html`, you **MUST** sat
 
 ## 3. Common Agent Workflows
 
+> **Git Rule**: Never push directly to `main`. Always create a feature/fix branch, commit your changes, open a Pull Request, verify all checks (`node scripts/pg.mjs verify` & `Community Gate`), and merge via PR.
+
 ### A. Build a New Theme
 1. Read `integrations/skills/portfolio-gallery/SKILL.md` and `themes/tree-3d/index.html` as reference.
 2. Create `themes/<new-id>/index.html`.
