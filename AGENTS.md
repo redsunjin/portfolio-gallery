@@ -19,6 +19,7 @@ Any coding agent (Antigravity, Claude Code, Codex, Cursor, Windsurf, Copilot, et
 | `scripts/pg.mjs` | Zero-dependency CLI (`verify`, `export`, `fetch`) |
 | `scripts/fetch-github.mjs` | GitHub API snapshot fetcher with automatic private-repo anonymization |
 | `integrations/skills/portfolio-gallery/SKILL.md` | Agent Skill specification for creating/verifying themes |
+| `ROADMAP.md` | Multi-tree (`trees[]`), growth stages (`seedling → sapling → tree`), and non-developer archive roadmap |
 
 ---
 
@@ -40,7 +41,8 @@ When creating or editing any theme at `themes/<id>/index.html`, you **MUST** sat
    - Only render external links whose URL starts with `https://` or `http://` (prevent `javascript:` injection) and always set `rel="noopener noreferrer"`.
    - Zero backend servers or tracking scripts: everything runs statically on GitHub Pages.
 6. **Visual & UX Quality Baseline (`그루` Standard)**:
-   - Prefer rich 3D Three.js (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `OrbitControls`, smooth `flyTo` camera transitions, ambient particles, lighting/mood presets) or museum-grade interactive canvas/SVG.
+   - Prefer rich 3D Three.js (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `OrbitControls`, smooth `flyTo` camera transitions, ambient particles, lighting/mood presets).
+   - For 3D selection outlines, use a **Hollow 3D Ribbon Outline Mesh** (`BufferGeometry` + `MeshBasicMaterial({ side: THREE.DoubleSide })`) instead of 1px `LineLoop`, keep selected subject colors natural (`emissiveIntensity = 0`), highlight only the gold ribbon (Day `#ffd43b` / Night `#ffe066`), and dim non-selected items (`#b8c4b6`, `opacity: 0.12`).
    - Always include: `← 갤러리` back link, search box, owner quick-jump chips, hover tooltip, click inspector drawer, and responsive mobile framing.
 
 ---
