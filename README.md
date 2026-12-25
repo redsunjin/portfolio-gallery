@@ -1,7 +1,7 @@
-# Portfolio Gallery
+# Portfolio Gallery `v1.0.0`
 
 > **Turn your GitHub work into interactive 3D visual portfolios — built for humans and coding agents.**  
-> 개발자와 학생 누구나 하나의 표준 JSON(`portfolio.json`)으로 GitHub 작업을 다양한 3D 시각 테마로 표현하고, GitHub Pages로 키워나가는 Agent-Native 오픈소스 포트폴리오 갤러리
+> 개발자와 학생 누구나 하나의 표준 JSON(`portfolio.json`)으로 GitHub 작업을 다양한 3D 시각 테마로 표현하고, GitHub Pages로 키워나가는 Agent-Native 오픈소스 포트폴리오 갤러리 · [변경 이력 (CHANGELOG)](./CHANGELOG.md) · [로드맵 (ROADMAP)](./ROADMAP.md)
 
 대표작 몇 개만 나열하는 정적인 이력서 대신, 그동안 여러 분야에서 만들고 배운 전체 GitHub 작업의 밀도를 직관적인 3D 작품으로 보여줍니다.  
 [HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything)의 **Registry Hub + Agent Creation Skill + Verification & Single-File Export Harness** 아키텍처에서 영감을 받아 설계했습니다.
