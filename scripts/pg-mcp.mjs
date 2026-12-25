@@ -105,6 +105,39 @@ const TOOLS = [
       },
       additionalProperties: false
     }
+  },
+  {
+    name: 'pg_add_item',
+    description: 'Add an online creation (YouTube video, AI artifact, image, audio, article, prompt, or agent) to a portfolio JSON file with automatic YouTube thumbnail & OpenGraph extraction.',
+    inputSchema: {
+      type: 'object',
+      required: ['url'],
+      properties: {
+        url: { type: 'string', description: 'Public https:// URL of the creation.' },
+        group: { type: 'string', description: 'Category/owner group name (e.g. "AI 영상 · YouTube").' },
+        name: { type: 'string', description: 'Optional display title (auto-fetched if omitted).' },
+        kind: { type: 'string', description: 'Content kind: code, video, artifact, image, audio, article, prompt, or agent.' },
+        description: { type: 'string', description: 'Optional short summary.' },
+        thumbnail: { type: 'string', description: 'Optional https:// thumbnail image URL.' },
+        tools: { type: 'string', description: 'Optional comma-separated AI tools/models (e.g. "Gemini,Veo,Suno").' },
+        data: { type: 'string', description: 'Target portfolio JSON path (default: data/my-portfolio.json).' },
+        noFetch: { type: 'boolean', description: 'Skip remote OpenGraph fetch.' }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'pg_sync_sources',
+    description: 'Sync multiple sources (GitHub, YouTube RSS, Blog RSS, and Custom AI artifacts) from a sources config JSON into a unified portfolio JSON.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        config: { type: 'string', description: 'Path to sources config JSON (default: data/sources.example.json).' },
+        out: { type: 'string', description: 'Output portfolio JSON path (default: dist/portfolio.json).' },
+        skipNetwork: { type: 'boolean', description: 'Skip remote network sources and merge only custom items.' }
+      },
+      additionalProperties: false
+    }
   }
 ];
 
@@ -192,6 +225,35 @@ function handleToolCall(name, args = {}) {
     return {
       isError: !res.ok,
       content: [{ type: 'text', text: res.stdout || res.stderr }]
+    };
+  }
+
+  if (name === 'pg_add_item') {
+    const cliArgs = ['add-item', '--url', String(args.url || ''), '--json'];
+    if (args.group) cliArgs.push('--group', String(args.group));
+    if (args.name) cliArgs.push('--name', String(args.name));
+    if (args.kind) cliArgs.push('--kind', String(args.kind));
+    if (args.description) cliArgs.push('--description', String(args.description));
+    if (args.thumbnail) cliArgs.push('--thumbnail', String(args.thumbnail));
+    if (args.tools) cliArgs.push('--tools', String(args.tools));
+    if (args.data) cliArgs.push('--data', String(args.data));
+    if (args.noFetch) cliArgs.push('--no-fetch');
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr || '{"ok":false}' }]
+    };
+  }
+
+  if (name === 'pg_sync_sources') {
+    const cliArgs = ['sync', '--json'];
+    if (args.config) cliArgs.push('--config', String(args.config));
+    if (args.out) cliArgs.push('--out', String(args.out));
+    if (args.skipNetwork) cliArgs.push('--skip-network');
+    const res = runPg(cliArgs);
+    return {
+      isError: !res.ok,
+      content: [{ type: 'text', text: res.stdout || res.stderr || '{"ok":false}' }]
     };
   }
 

@@ -36,7 +36,31 @@
                 "private": { "type": "boolean" },
                 "archived": { "type": "boolean" },
                 "description": { "type": "string" },
-                "url": { "type": "string", "format": "uri" }
+                "url": { "type": "string", "format": "uri" },
+                "kind": {
+                  "type": "string",
+                  "enum": ["code", "video", "artifact", "image", "audio", "article", "prompt", "agent"],
+                  "description": "Optional content type for AI-era multimodal creations (defaults to 'code')"
+                },
+                "thumbnail": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Optional HTTPS preview image URL (e.g. YouTube thumbnail, artifact capture, AI artwork)"
+                },
+                "embedUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Optional HTTPS embed URL (e.g. YouTube nocookie embed)"
+                },
+                "tools": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Optional AI models or creation tools used (e.g. Gemini, Veo, Suno, Three.js)"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "Optional creation or publish date (YYYY-MM-DD)"
+                }
               }
             }
           }

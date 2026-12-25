@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "title": "나의 창작 아카이브",
+    "subtitle": "코드 · 영상 · 아티팩트가 함께 자라는 공간",
+    "eyebrow": "PORTFOLIO GALLERY · MULTI-SOURCE",
+    "author": "your-handle",
+    "notice": "비공개 작업은 익명 노드로 표시되며 이름·설명·링크를 공개하지 않습니다."
+  },
+  "sources": [
+    {
+      "type": "github",
+      "user": "octocat",
+      "orgs": []
+    },
+    {
+      "type": "youtube",
+      "group": "YouTube · 영상 아카이브",
+      "description": "YouTube 채널 RSS 피드에서 자동 수집된 영상 목록",
+      "channelId": "UC_x5XG1OV2P6uZZ5FSM9Ttw",
+      "limit": 8,
+      "tools": ["YouTube"]
+    },
+    {
+      "type": "rss",
+      "group": "블로그 · 아티클",
+      "description": "RSS/Atom 피드에서 자동 수집된 글",
+      "url": "https://github.blog/feed/",
+      "kind": "article",
+      "limit": 6,
+      "tools": ["Blog"]
+    },
+    {
+      "type": "custom",
+      "group": "AI 아티팩트 · 창작물",
+      "description": "수동 등록한 AI 아티팩트, 음악, 이미지, 에이전트",
+      "items": [
+        {
+          "name": "단일 HTML 3D 아티팩트",
+          "kind": "artifact",
+          "private": false,
+          "url": "https://redsunjin.github.io/portfolio-gallery/themes/tree-3d/",
+          "description": "프롬프트로 만든 인터랙티브 3D 시각화",
+          "tools": ["Gemini", "Three.js"]
+        }
+      ]
+    }
+  ],
+  "releases": {
+    "ai 아티팩트 · 창작물": [
+      { "name": "대표 라이브 아티팩트", "url": "https://redsunjin.github.io/portfolio-gallery/", "kind": "아티팩트" }
+    ]
+  }
+}
