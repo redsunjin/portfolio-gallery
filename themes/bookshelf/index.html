@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서재 · 한 권씩 꺼내 보는 3D 프로젝트 서재</title>
+<style>
+  :root {
+    --bg-ui: rgba(253, 249, 240, 0.88);
+    --bg-ui-solid: #fdf9f0;
+    --ink: #2b211a;
+    --muted: #69594d;
+    --edge: rgba(138, 108, 82, 0.34);
+    --accent: #8c4d27;
+    --gold: #c98d28;
+    --shadow: 0 10px 30px rgba(42, 30, 20, 0.14);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body.is-night {
+    --bg-ui: rgba(24, 18, 14, 0.84);
+    --bg-ui-solid: #18120e;
+    --ink: #f5ede2;
+    --muted: #b5a392;
+    --edge: rgba(220, 184, 142, 0.24);
+    --accent: #e09f5a;
+    --gold: #f5c368;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #efe7d8; color: var(--ink);
+  }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-header {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    max-width: min(360px, calc(100vw - 32px));
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 16px;
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .hud-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .hud-header small { font-size: 11px; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+  .back-link {
+    font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none;
+    padding: 2px 7px; border-radius: 6px; border: 1px solid var(--edge);
+  }
+  .back-link:hover { color: var(--ink); border-color: var(--accent); }
+  .hud-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; line-height: 1.15; }
+  .hud-header .subtitle { margin: 3px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .hud-header .summary { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .search-row { display: flex; gap: 6px; margin-top: 10px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 36px; padding: 0 11px;
+    border-radius: 9px; border: 1px solid var(--edge);
+    background: var(--bg-ui-solid); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .hud-tools {
+    position: fixed; top: 16px; right: 16px; z-index: 13;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+    max-width: min(470px, calc(100vw - 32px));
+  }
+  .btn {
+    height: 36px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--edge); background: var(--bg-ui);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body.is-night .btn.is-active { color: #1b120b; }
+
+  .hud-branches {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; gap: 6px; max-width: calc(100vw - 32px);
+    overflow-x: auto; padding: 6px 8px;
+    background: var(--bg-ui); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--edge); border-radius: 999px; box-shadow: var(--shadow);
+    scrollbar-width: none;
+  }
+  .hud-branches::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 30px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: rgba(155, 115, 80, 0.16); }
+  .chip.is-active { background: var(--accent); color: #fff; }
+  body.is-night .chip.is-active { color: #1b120b; }
+  .chip .cnt { opacity: .7; font-weight: 500; margin-left: 4px; font-size: 11px; }
+
+  .inspector {
+    position: fixed; top: 64px; right: 16px; z-index: 12;
+    width: min(336px, calc(100vw - 32px)); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column;
+    background: var(--bg-ui); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 14px 16px; overflow: hidden;
+  }
+  .inspector[hidden] { display: none; }
+  .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .inspector h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; word-break: break-word; }
+  .inspector .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .inspector .meta-tag {
+    display: inline-block; margin-top: 6px; margin-right: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; background: rgba(155, 115, 80, 0.18); color: var(--ink);
+  }
+  .inspector .meta-tag.is-gold { background: rgba(201, 141, 40, 0.24); color: var(--gold); }
+  .inspector .desc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .inspector .open-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 10px; padding: 7px 12px; border-radius: 9px;
+    background: var(--accent); color: #fff; text-decoration: none;
+    font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+  body.is-night .inspector .open-link { color: #1b120b; }
+  .inspector .sub-btn {
+    margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--edge); background: transparent;
+    color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .inspector .repo-list {
+    margin: 12px 0 0; padding: 0; list-style: none;
+    overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px;
+  }
+  .inspector .repo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; text-align: left; padding: 6px 9px; border-radius: 8px;
+    border: 1px solid transparent; background: rgba(155, 115, 80, 0.1);
+    color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .inspector .repo-item:hover { border-color: var(--accent); }
+  .inspector .repo-item .badge { font-size: 10.5px; opacity: .78; padding: 1px 6px; border-radius: 99px; background: rgba(128,128,128,.16); flex-shrink: 0; }
+  .inspector .repo-item.is-gold { background: rgba(201, 141, 40, 0.16); }
+
+  .tooltip {
+    position: fixed; z-index: 20; pointer-events: none;
+    background: var(--bg-ui-solid); color: var(--ink);
+    border: 1px solid var(--edge); border-radius: 9px;
+    padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 260px; word-break: break-word;
+    transform: translate(12px, -36px);
+  }
+  .tooltip small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tooltip[hidden] { display: none; }
+
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .shelf-label {
+    position: absolute; transform: translate(-50%, -50%);
+    padding: 3px 10px; border-radius: 999px;
+    background: var(--bg-ui); color: var(--ink);
+    border: 1px solid rgba(201, 141, 40, 0.55); font-size: 11px; font-weight: 700;
+    white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.12);
+  }
+  .shelf-label span { opacity: .65; font-weight: 500; margin-left: 4px; }
+
+  .legend {
+    position: fixed; bottom: 64px; left: 16px; z-index: 9;
+    display: flex; gap: 10px; align-items: center;
+    padding: 6px 11px; border-radius: 10px;
+    background: var(--bg-ui); border: 1px solid var(--edge);
+    font-size: 11.5px; color: var(--muted); backdrop-filter: blur(8px);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  @media (max-width: 720px) {
+    .hud-tools { top: auto; bottom: 62px; right: 12px; }
+    .legend { display: none; }
+    .inspector { top: auto; bottom: 108px; right: 12px; left: 12px; width: auto; max-height: 40vh; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap" aria-label="한 권씩 꺼내 보는 3D 서재"></div>
+<div id="labels-layer"></div>
+
+<header class="hud-header">
+  <div class="hud-top-row">
+    <small id="eyebrow">PORTFOLIO GALLERY · 3D LIBRARY</small>
+    <a class="back-link" href="../../index.html">← 갤러리</a>
+  </div>
+  <h1 id="title">서재</h1>
+  <p class="subtitle" id="subtitle">한 권씩 꺼내 보는 3D 프로젝트 서재</p>
+  <p class="summary" id="summary">책장을 정리하는 중...</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="책 제목·설명·조직 검색..." aria-label="서재 검색">
+  </div>
+</header>
+
+<div class="hud-tools">
+  <button class="btn" id="btn-reset" type="button">전체 서재</button>
+  <button class="btn" id="btn-releases" type="button">표지 전시만</button>
+  <button class="btn is-active" id="btn-labels" type="button">책장 이름표</button>
+  <button class="btn" id="btn-theme" type="button">심야 램프</button>
+</div>
+
+<div class="legend" aria-hidden="true">
+  <span><i class="dot" style="background:#3a6b59"></i>공개 책</span>
+  <span><i class="dot" style="background:#5a5550"></i>비공개 노트(익명)</span>
+  <span><i class="dot" style="background:#d99a32"></i>출시작 에디션</span>
+</div>
+
+<nav class="hud-branches" id="branch-bar" aria-label="책장 칸 바로가기"></nav>
+
+<aside class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="inspector-head">
+    <h2 id="insp-title"></h2>
+    <button class="close-btn" id="insp-close" type="button" aria-label="닫기">×</button>
+  </div>
+  <div id="insp-body"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const dataUrl = params.get('data') || '../../data/portfolio.json';
+const ghUser = (params.get('user') || '').trim().replace(/^@/, '');
+
+if (ghUser) {
+  const backLink = document.querySelector('.back-link');
+  if (backLink) backLink.href = `../../index.html?user=${encodeURIComponent(ghUser)}`;
+}
+
+async function fetchGithubLive(user) {
+  const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) return JSON.parse(cached);
+  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+    headers: { Accept: 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const raw = await res.json();
+  const byLang = new Map();
+  const rels = {};
+  for (const r of raw) {
+    const group = r.language || 'General';
+    if (!byLang.has(group)) byLang.set(group, []);
+    byLang.get(group).push({
+      name: r.name, private: false, archived: Boolean(r.archived),
+      ...(r.description ? { description: r.description } : {}), url: r.html_url
+    });
+    if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+      const key = group.toLowerCase();
+      if (!rels[key]) rels[key] = [];
+      rels[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+    }
+  }
+  const portfolio = {
+    meta: {
+      title: user, subtitle: `${user}의 3D 프로젝트 서재`,
+      eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`, author: user,
+      date: new Date().toISOString().slice(0, 10),
+      notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다.'
+    },
+    owners: [...byLang.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, repos]) => ({ name, repos })),
+    releases: rels
+  };
+  sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+  return portfolio;
+}
+
+async function loadPortfolioData(url) {
+  if (ghUser) {
+    try { return await fetchGithubLive(ghUser); } catch {}
+  }
+  const embedded = document.getElementById('portfolio-data');
+  if (!params.get('data') && embedded && embedded.textContent.trim()) {
+    return JSON.parse(embedded.textContent);
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load ${url}`);
+  return res.json();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
+
+// Procedural Canvas textures for crisp 3D book spines & release covers
+function createSpineTexture(title, bgHex, isPrivate) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = bgHex;
+  g.fillRect(0, 0, 128, 512);
+
+  // Subtle cloth highlight gradient
+  const grad = g.createLinearGradient(0, 0, 128, 0);
+  grad.addColorStop(0, 'rgba(255,255,255,0.16)');
+  grad.addColorStop(0.25, 'rgba(255,255,255,0.03)');
+  grad.addColorStop(0.8, 'rgba(0,0,0,0.08)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 512);
+
+  // Gold foil bands
+  g.fillStyle = isPrivate ? 'rgba(255,255,255,0.18)' : 'rgba(235,200,125,0.58)';
+  g.fillRect(10, 34, 108, 4);
+  g.fillRect(10, 44, 108, 2);
+  g.fillRect(10, 468, 108, 2);
+  g.fillRect(10, 476, 108, 4);
+
+  if (isPrivate) {
+    g.beginPath();
+    g.arc(64, 256, 10, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.fill();
+  } else {
+    g.save();
+    g.translate(64, 256);
+    g.rotate(Math.PI / 2);
+    g.fillStyle = '#fbf5e6';
+    g.font = 'bold 30px system-ui, -apple-system, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const clipped = title.length > 20 ? title.slice(0, 19) + '…' : title;
+    g.fillText(clipped, 0, 0, 390);
+    g.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCoverTexture(title, kind, ownerName) {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 440;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 320, 440);
+  grad.addColorStop(0, '#273c33');
+  grad.addColorStop(1, '#16231e');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 320, 440);
+
+  // Gold foil frame
+  g.strokeStyle = '#e6b85c';
+  g.lineWidth = 4;
+  g.strokeRect(18, 18, 284, 404);
+  g.lineWidth = 1.5;
+  g.strokeRect(26, 26, 268, 388);
+
+  g.fillStyle = '#f2c86e';
+  g.font = 'bold 20px system-ui, -apple-system, sans-serif';
+  g.textAlign = 'center';
+  g.fillText(`★ ${(kind || 'RELEASE').toUpperCase()}`, 160, 74);
+
+  g.fillStyle = '#fdf7e7';
+  g.font = 'bold 30px system-ui, -apple-system, sans-serif';
+  // Simple 2-line wrap
+  const words = title.split(/\s+/);
+  let line1 = '', line2 = '';
+  for (const w of words) {
+    if ((line1 + ' ' + w).trim().length <= 13) line1 = (line1 + ' ' + w).trim();
+    else line2 = (line2 + ' ' + w).trim();
+  }
+  if (!line2) {
+    g.fillText(line1, 160, 218, 240);
+  } else {
+    g.fillText(line1, 160, 198, 240);
+    g.fillText(line2.length > 16 ? line2.slice(0, 15) + '…' : line2, 160, 240, 240);
+  }
+
+  g.fillStyle = 'rgba(242, 200, 110, 0.78)';
+  g.font = '600 18px system-ui, -apple-system, sans-serif';
+  g.fillText(ownerName, 160, 382, 240);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const data = await loadPortfolioData(dataUrl);
+const meta = data.meta || {};
+const releasesMap = data.releases || {};
+const owners = data.owners || [];
+
+document.title = `${meta.title || '서재'} · 한 권씩 꺼내 보는 3D 프로젝트 서재`;
+document.getElementById('eyebrow').textContent = meta.eyebrow || `${(meta.author || 'PORTFOLIO').toUpperCase()} · 3D LIBRARY`;
+document.getElementById('title').textContent = meta.title ? `${meta.title}의 서재` : '서재';
+document.getElementById('subtitle').textContent = meta.subtitle || '한 권씩 꺼내 보는 3D 프로젝트 서재';
+
+const allRepos = owners.flatMap(o => o.repos || []);
+const privCount = allRepos.filter(r => r.private).length;
+const totalRels = Object.values(releasesMap).reduce((s, a) => s + a.length, 0);
+document.getElementById('summary').textContent =
+  `${meta.author || '개발자'} · 책장 ${owners.length}칸 · 책(저장소) ${allRepos.length}권(비공개 ${privCount}) · 대표작 ${totalRels}권`;
+
+// Layout calculation: 1 bookcase column for <=5 owners, 2 columns for >5 owners
+const cols = owners.length > 5 ? 2 : 1;
+const rowsPerCol = Math.ceil(owners.length / cols);
+const BAY_W = 11.4;
+const SHELF_H = 2.65;
+const CAB_D = 1.9;
+const TOTAL_W = cols * BAY_W + (cols + 1) * 0.42;
+const TOTAL_H = rowsPerCol * SHELF_H + 1.1;
+
+// Three.js Scene
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+const DAY_BG = new THREE.Color('#efe7d8');
+const NIGHT_BG = new THREE.Color('#130f0c');
+scene.background = DAY_BG.clone();
+scene.fog = new THREE.FogExp2(DAY_BG, 0.015);
+
+const aspectBoost = Math.max(1, 1.38 / Math.max(0.55, window.innerWidth / window.innerHeight));
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 180);
+const DEFAULT_TARGET = new THREE.Vector3(0, TOTAL_H * 0.52, 0);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, TOTAL_H * 0.54, Math.max(14.5, Math.max(TOTAL_W * 0.96, TOTAL_H * 1.48)) * aspectBoost);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 4.2;
+controls.maxDistance = 36;
+controls.maxPolarAngle = Math.PI * 0.54;
+controls.minAzimuthAngle = -Math.PI * 0.42;
+controls.maxAzimuthAngle = Math.PI * 0.42;
+
+const hemiLight = new THREE.HemisphereLight('#fff8ec', '#7c6248', 1.25);
+scene.add(hemiLight);
+
+const windowSun = new THREE.DirectionalLight('#fff2d6', 1.85);
+windowSun.position.set(10, TOTAL_H + 8, 16);
+windowSun.castShadow = true;
+windowSun.shadow.mapSize.set(2048, 2048);
+windowSun.shadow.camera.near = 2;
+windowSun.shadow.camera.far = 60;
+const sd = Math.max(TOTAL_W, TOTAL_H) + 4;
+windowSun.shadow.camera.left = -sd;
+windowSun.shadow.camera.right = sd;
+windowSun.shadow.camera.top = sd;
+windowSun.shadow.camera.bottom = -sd;
+windowSun.shadow.bias = -0.0005;
+scene.add(windowSun);
+
+// Warm Brass Sconce Lights
+const lampLights = [];
+for (let c = 0; c < cols; c++) {
+  const lx = cols === 1 ? 0 : (c === 0 ? -BAY_W * 0.52 : BAY_W * 0.52);
+  const pl = new THREE.PointLight('#ffbe6b', 0.45, 22, 1.4);
+  pl.position.set(lx, TOTAL_H + 0.4, 2.2);
+  scene.add(pl);
+  lampLights.push(pl);
+}
+
+// Floor & Study Backdrop
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(90, 90),
+  new THREE.MeshStandardMaterial({ color: '#c8b296', roughness: 0.86, metalness: 0.04 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// 3D Oak Bookcase Frame
+const libraryGroup = new THREE.Group();
+scene.add(libraryGroup);
+
+const oakMat = new THREE.MeshStandardMaterial({ color: '#8a5d3b', roughness: 0.72, metalness: 0.04 });
+const darkOakMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.82, metalness: 0.03 });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a64a', roughness: 0.28, metalness: 0.82 });
+const paperMat = new THREE.MeshStandardMaterial({ color: '#f3ead5', roughness: 0.92 });
+
+// Back panel
+const backPanel = new THREE.Mesh(new THREE.BoxGeometry(TOTAL_W - 0.1, TOTAL_H, 0.18), darkOakMat);
+backPanel.position.set(0, TOTAL_H / 2, -CAB_D / 2);
+backPanel.receiveShadow = true;
+libraryGroup.add(backPanel);
+
+// Vertical pilasters
+for (let c = 0; c <= cols; c++) {
+  const px = -TOTAL_W / 2 + 0.21 + c * (BAY_W + 0.42);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, TOTAL_H, CAB_D), oakMat);
+  post.position.set(px, TOTAL_H / 2, 0);
+  post.castShadow = true; post.receiveShadow = true;
+  libraryGroup.add(post);
+}
+
+// Top crown cornice & base plinth
+const cornice = new THREE.Mesh(new THREE.BoxGeometry(TOTAL_W + 0.6, 0.46, CAB_D + 0.36), oakMat);
+cornice.position.set(0, TOTAL_H + 0.15, 0.12);
+cornice.castShadow = true; cornice.receiveShadow = true;
+libraryGroup.add(cornice);
+
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(TOTAL_W + 0.3, 0.48, CAB_D + 0.16), darkOakMat);
+plinth.position.set(0, 0.24, 0.06);
+plinth.receiveShadow = true;
+libraryGroup.add(plinth);
+
+// Brass library lamps on top cornice
+for (let c = 0; c < cols; c++) {
+  const lx = cols === 1 ? 0 : (c === 0 ? -BAY_W * 0.52 : BAY_W * 0.52);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8), brassMat);
+  arm.rotation.x = Math.PI / 2;
+  arm.position.set(lx, TOTAL_H + 0.35, 1.15);
+  libraryGroup.add(arm);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 0.28, 16), brassMat);
+  shade.position.set(lx, TOTAL_H + 0.22, 1.72);
+  libraryGroup.add(shade);
+}
+
+// Populate shelves with 3D Books & Featured Release Covers
+const PUBLIC_SPINES = ['#2f5d62', '#3a6b59', '#4a5568', '#6b4c57', '#385170', '#556b45', '#7c4d3a', '#435b66', '#61486b', '#2c6e58'];
+const PRIVATE_SPINES = ['#54504b', '#4d524e', '#59534d', '#494e54'];
+const ARCHIVED_SPINES = ['#8f7254', '#856b4f', '#7d6852'];
+
+const shelfRecords = [];
+const interactiveMeshes = [];
+const bookEntries = [];
+const releaseEntries = [];
+
+owners.forEach((owner, idx) => {
+  const col = Math.floor(idx / rowsPerCol);
+  const rowFromTop = idx % rowsPerCol;
+  const bayCenterX = -TOTAL_W / 2 + 0.42 + col * (BAY_W + 0.42) + BAY_W / 2;
+  const shelfY = TOTAL_H - 0.55 - (rowFromTop + 1) * SHELF_H + 0.48;
+
+  // Wooden shelf plank
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(BAY_W + 0.08, 0.16, CAB_D - 0.06), oakMat);
+  plank.position.set(bayCenterX, shelfY, 0.02);
+  plank.castShadow = true; plank.receiveShadow = true;
+  libraryGroup.add(plank);
+
+  // Brass nameplate on front edge of plank
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.11, 0.04), brassMat);
+  plaque.position.set(bayCenterX, shelfY, CAB_D / 2);
+  libraryGroup.add(plaque);
+
+  const ownerRels = releasesMap[owner.name.toLowerCase()] || [];
+  const repos = [...(owner.repos || [])].sort((a, b) => Number(a.private) - Number(b.private));
+
+  let cursorX = bayCenterX - BAY_W / 2 + 0.35;
+  const maxX = bayCenterX + BAY_W / 2 - 0.35;
+
+  // Featured Release Hardcovers (front-facing on brass easel)
+  ownerRels.forEach((rel, rIdx) => {
+    const coverW = 1.18, coverH = 1.62, coverD = 0.14;
+    if (cursorX + coverW > maxX) return;
+    const cx = cursorX + coverW / 2;
+    const baseZ = 0.15;
+
+    const rGroup = new THREE.Group();
+    rGroup.position.set(cx, shelfY + 0.08 + coverH / 2, baseZ);
+    rGroup.rotation.x = -0.14;
+
+    const coverTex = createCoverTexture(rel.name, rel.kind, owner.name);
+    const sideMat = new THREE.MeshStandardMaterial({ color: '#1e2e27', roughness: 0.65 });
+    const frontMat = new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.42, metalness: 0.1 });
+    const materials = [paperMat, sideMat, paperMat, paperMat, frontMat, sideMat];
+
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(coverW, coverH, coverD), materials);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData = { type: 'release', owner, release: rel };
+    rGroup.add(mesh);
+
+    // Little brass easel lip
+    const easel = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.24), brassMat);
+    easel.position.set(0, -coverH / 2 + 0.02, 0.08);
+    rGroup.add(easel);
+
+    libraryGroup.add(rGroup);
+    interactiveMeshes.push(mesh);
+    releaseEntries.push({ group: rGroup, mesh, owner, release: rel, baseZ, targetZ: baseZ });
+
+    cursorX += coverW + 0.26;
+  });
+
+  // Upright Repo Book Spines
+  const availW = Math.max(1.5, maxX - cursorX);
+  const gap = 0.035;
+  const rawAvgW = repos.length > 0 ? Math.min(0.42, Math.max(0.14, (availW - repos.length * gap) / repos.length)) : 0.32;
+
+  repos.forEach((repo, bIdx) => {
+    const seed = hashStr(repo.name + owner.name + bIdx);
+    const bw = Math.max(0.12, Math.min(0.46, rawAvgW * (repo.private ? 0.78 : 1.08) * (0.88 + seed * 0.24)));
+    if (cursorX + bw > maxX) return;
+    const bh = (repo.private ? 1.38 : 1.56) + seed * 0.44;
+    const bd = 1.18 + seed * 0.2;
+
+    const hex = repo.private
+      ? PRIVATE_SPINES[Math.floor(seed * PRIVATE_SPINES.length)]
+      : repo.archived
+        ? ARCHIVED_SPINES[Math.floor(seed * ARCHIVED_SPINES.length)]
+        : PUBLIC_SPINES[Math.floor(seed * PUBLIC_SPINES.length)];
+
+    const spineTex = createSpineTexture(repo.name, hex, repo.private);
+    const boardMat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.72, metalness: 0.05 });
+    const spineMat = new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.56, metalness: 0.08 });
+    // Box faces: +x, -x, +y (pages), -y, +z (spine facing camera!), -z
+    const mats = [boardMat, boardMat, paperMat, boardMat, spineMat, boardMat];
+
+    const baseZ = 0.08 + (bd - 1.2) * 0.25;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mats);
+    mesh.position.set(cursorX + bw / 2, shelfY + 0.08 + bh / 2, baseZ);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData = { type: 'book', owner, repo };
+
+    libraryGroup.add(mesh);
+    interactiveMeshes.push(mesh);
+    bookEntries.push({ mesh, owner, repo, baseZ, targetZ: baseZ, spineMat });
+
+    cursorX += bw + gap;
+  });
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'shelf-label';
+  labelEl.innerHTML = `${escapeHtml(owner.name)}<span>${repos.length}</span>`;
+  document.getElementById('labels-layer').appendChild(labelEl);
+
+  shelfRecords.push({
+    owner,
+    center: new THREE.Vector3(bayCenterX, shelfY + SHELF_H * 0.46, 0.3),
+    labelPos: new THREE.Vector3(bayCenterX, shelfY - 0.14, CAB_D / 2 + 0.18),
+    labelEl,
+    releases: ownerRels
+  });
+});
+
+// Floating Sunbeam Dust Motes
+const dustCount = 75;
+const dPos = new Float32Array(dustCount * 3);
+for (let i = 0; i < dustCount; i++) {
+  dPos[i * 3] = (hashStr(`dx${i}`) - 0.5) * (TOTAL_W + 4);
+  dPos[i * 3 + 1] = 0.8 + hashStr(`dy${i}`) * TOTAL_H;
+  dPos[i * 3 + 2] = 1.2 + hashStr(`dz${i}`) * 5.5;
+}
+const dGeo = new THREE.BufferGeometry();
+dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+const dMat = new THREE.PointsMaterial({ color: '#ffe8b0', size: 0.09, transparent: true, opacity: 0.48 });
+const dust = new THREE.Points(dGeo, dMat);
+scene.add(dust);
+
+// UI & Camera Flight
+let activeOwner = null, releasesOnly = false, showLabels = true, isNight = false, searchTerm = '', camAnim = null;
+function flyTo(pos, target) {
+  camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+}
+
+const branchBar = document.getElementById('branch-bar');
+const chipMap = new Map();
+
+const allChip = document.createElement('button');
+allChip.className = 'chip is-active';
+allChip.type = 'button';
+allChip.innerHTML = `전체 서재<span class="cnt">${shelfRecords.length}</span>`;
+allChip.addEventListener('click', () => resetView());
+branchBar.appendChild(allChip);
+
+shelfRecords.forEach(rec => {
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.type = 'button';
+  chip.innerHTML = `${escapeHtml(rec.owner.name)}<span class="cnt">${rec.owner.repos.length}</span>`;
+  chip.addEventListener('click', () => selectShelf(rec.owner.name));
+  branchBar.appendChild(chip);
+  chipMap.set(rec.owner.name, chip);
+});
+
+function setActiveChip(name) {
+  allChip.classList.toggle('is-active', !name);
+  chipMap.forEach((btn, k) => btn.classList.toggle('is-active', k === name));
+}
+
+function applyHighlights() {
+  const q = searchTerm.trim().toLowerCase();
+  bookEntries.forEach(e => {
+    const ownerMatch = !activeOwner || e.owner.name === activeOwner;
+    const textMatch = !q || (!e.repo.private && `${e.repo.name} ${e.repo.description || ''}`.toLowerCase().includes(q)) || e.owner.name.toLowerCase().includes(q);
+    if (releasesOnly) {
+      e.mesh.visible = false;
+      return;
+    }
+    e.mesh.visible = true;
+    const isHit = Boolean(q && textMatch);
+    e.targetZ = isHit ? e.baseZ + 0.42 : e.baseZ;
+    e.spineMat.emissive.set(isHit ? '#c98d28' : '#000000');
+    e.spineMat.emissiveIntensity = isHit ? 0.45 : 0;
+    e.spineMat.opacity = (!ownerMatch || (q && !textMatch)) ? 0.28 : 1;
+    e.spineMat.transparent = e.spineMat.opacity < 1;
+  });
+  releaseEntries.forEach(e => {
+    const textMatch = !q || `${e.owner.name} ${e.release.name} ${e.release.kind || ''}`.toLowerCase().includes(q);
+    e.targetZ = (q && textMatch) ? e.baseZ + 0.35 : e.baseZ;
+  });
+}
+
+const inspector = document.getElementById('inspector');
+const inspTitle = document.getElementById('insp-title');
+const inspBody = document.getElementById('insp-body');
+document.getElementById('insp-close').addEventListener('click', () => { inspector.hidden = true; });
+
+function selectShelf(ownerName) {
+  const rec = shelfRecords.find(r => r.owner.name === ownerName);
+  if (!rec) return;
+  activeOwner = ownerName;
+  setActiveChip(ownerName);
+  applyHighlights();
+
+  const camPos = new THREE.Vector3(rec.center.x, rec.center.y + 0.35, 8.6);
+  flyTo(camPos, rec.center);
+
+  const repos = rec.owner.repos || [];
+  const pubCnt = repos.filter(r => !r.private).length;
+  const privCnt = repos.length - pubCnt;
+  inspTitle.textContent = `📚 ${rec.owner.name}`;
+
+  let html = `
+    <div>
+      <span class="meta-tag">책 ${repos.length}권</span>
+      <span class="meta-tag">공개 ${pubCnt}</span>
+      ${privCnt > 0 ? `<span class="meta-tag">비공개 ${privCnt}</span>` : ''}
+      ${rec.releases.length > 0 ? `<span class="meta-tag is-gold">대표작 ${rec.releases.length}</span>` : ''}
+    </div>
+    ${rec.owner.description ? `<p class="desc">${escapeHtml(rec.owner.description)}</p>` : ''}
+    <ul class="repo-list">
+  `;
+  rec.releases.forEach((rel, i) => {
+    html += `<li><button class="repo-item is-gold" data-r-idx="${i}" type="button"><span>★ ${escapeHtml(rel.name)}</span><span class="badge">${escapeHtml(rel.kind || '출시작')}</span></button></li>`;
+  });
+  repos.forEach((repo, i) => {
+    const label = repo.private ? '비공개 노트 (익명)' : repo.name;
+    const badge = repo.private ? '비공개' : repo.archived ? '아카이브' : '공개';
+    html += `<li><button class="repo-item" data-b-idx="${i}" type="button"><span>${escapeHtml(label)}</span><span class="badge">${badge}</span></button></li>`;
+  });
+  html += '</ul>';
+  inspBody.innerHTML = html;
+  inspector.hidden = false;
+
+  inspBody.querySelectorAll('[data-r-idx]').forEach(btn => {
+    btn.addEventListener('click', () => openRelease(rec.owner, rec.releases[Number(btn.dataset.rIdx)]));
+  });
+  inspBody.querySelectorAll('[data-b-idx]').forEach(btn => {
+    btn.addEventListener('click', () => openBook(rec.owner, repos[Number(btn.dataset.bIdx)]));
+  });
+}
+
+function openBook(owner, repo) {
+  if (repo.private) {
+    inspTitle.textContent = '비공개 노트 (익명)';
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">비공개 저장소</span></div>
+      <p class="desc">${escapeHtml(meta.notice || '비공개 저장소는 익명 노트로 꽂혀 있으며 이름·설명·링크를 공개하지 않습니다.')}</p>
+      <button class="sub-btn" id="back-shelf" type="button">← ${escapeHtml(owner.name)} 책장 보기</button>
+    `;
+  } else {
+    inspTitle.textContent = repo.name;
+    inspBody.innerHTML = `
+      <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag">${repo.archived ? '아카이브' : '공개 저장소'}</span></div>
+      <p class="desc">${escapeHtml(repo.description || '설명이 등록되지 않은 공개 저장소입니다.')}</p>
+      ${repo.url ? `<a class="open-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기 ↗</a>` : ''}
+      <div><button class="sub-btn" id="back-shelf" type="button">← ${escapeHtml(owner.name)} 책장 보기</button></div>
+    `;
+  }
+  inspector.hidden = false;
+  document.getElementById('back-shelf')?.addEventListener('click', () => selectShelf(owner.name));
+}
+
+function openRelease(owner, rel) {
+  inspTitle.textContent = `★ ${rel.name}`;
+  inspBody.innerHTML = `
+    <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-gold">${escapeHtml(rel.kind || '출시작')}</span></div>
+    <p class="desc">외부에 공개·출시되어 서재 앞면에 표지로 전시된 대표 프로젝트입니다.</p>
+    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    <div><button class="sub-btn" id="back-shelf" type="button">← ${escapeHtml(owner.name)} 책장 보기</button></div>
+  `;
+  inspector.hidden = false;
+  document.getElementById('back-shelf')?.addEventListener('click', () => selectShelf(owner.name));
+}
+
+function resetView() {
+  activeOwner = null;
+  setActiveChip(null);
+  applyHighlights();
+  inspector.hidden = true;
+  flyTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+}
+
+// Raycasting + Tactile 3D Pull-Out on Hover
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let hoveredObj = null, downX = 0, downY = 0;
+
+wrap.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camAnim = null; });
+wrap.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+
+  hoveredObj = hits.length > 0 ? hits[0].object : null;
+  if (hoveredObj) {
+    const d = hoveredObj.userData;
+    wrap.style.cursor = 'pointer';
+    if (d.type === 'release') {
+      tooltip.innerHTML = `★ ${escapeHtml(d.release.name)}<small>${escapeHtml(d.owner.name)} · ${escapeHtml(d.release.kind || '출시작')}</small>`;
+    } else {
+      tooltip.innerHTML = `${escapeHtml(d.repo.private ? '비공개 노트 (익명)' : d.repo.name)}<small>${escapeHtml(d.owner.name)} · ${d.repo.private ? '비공개 저장소' : d.repo.archived ? '아카이브' : '공개 저장소'}</small>`;
+    }
+    tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX)}px`;
+    tooltip.style.top = `${Math.max(50, e.clientY)}px`;
+    tooltip.hidden = false;
+  } else {
+    wrap.style.cursor = 'grab';
+    tooltip.hidden = true;
+  }
+});
+
+wrap.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  if (hits.length === 0) return;
+  const d = hits[0].object.userData;
+  if (d.type === 'release') openRelease(d.owner, d.release);
+  else openBook(d.owner, d.repo);
+});
+
+// Controls
+document.getElementById('search').addEventListener('input', e => { searchTerm = e.target.value; applyHighlights(); });
+document.getElementById('btn-reset').addEventListener('click', resetView);
+document.getElementById('btn-releases').addEventListener('click', e => {
+  releasesOnly = !releasesOnly;
+  e.currentTarget.classList.toggle('is-active', releasesOnly);
+  applyHighlights();
+});
+document.getElementById('btn-labels').addEventListener('click', e => {
+  showLabels = !showLabels;
+  e.currentTarget.classList.toggle('is-active', showLabels);
+  document.getElementById('labels-layer').style.display = showLabels ? '' : 'none';
+});
+document.getElementById('btn-theme').addEventListener('click', e => {
+  isNight = !isNight;
+  document.body.classList.toggle('is-night', isNight);
+  e.currentTarget.textContent = isNight ? '햇살 서재' : '심야 램프';
+  const bg = isNight ? NIGHT_BG : DAY_BG;
+  scene.background = bg.clone();
+  scene.fog = new THREE.FogExp2(bg, isNight ? 0.022 : 0.015);
+  hemiLight.intensity = isNight ? 0.42 : 1.25;
+  windowSun.intensity = isNight ? 0.32 : 1.85;
+  lampLights.forEach(l => { l.intensity = isNight ? 3.2 : 0.45; });
+  dMat.opacity = isNight ? 0.72 : 0.48;
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Animation Loop
+const clock = new THREE.Clock();
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.048);
+    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+
+  // Smooth pull-out animation for hovered books & releases
+  bookEntries.forEach(e => {
+    const goal = (hoveredObj === e.mesh) ? e.baseZ + 0.56 : e.targetZ;
+    e.mesh.position.z += (goal - e.mesh.position.z) * 0.16;
+  });
+  releaseEntries.forEach(e => {
+    const goal = (hoveredObj === e.mesh) ? e.baseZ + 0.48 : e.targetZ;
+    e.group.position.z += (goal - e.group.position.z) * 0.16;
+  });
+
+  dust.position.y = Math.sin(t * 0.4) * 0.25;
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (showLabels) {
+    shelfRecords.forEach(rec => {
+      projVec.copy(rec.labelPos).project(camera);
+      if (projVec.z > 1) { rec.labelEl.style.display = 'none'; return; }
+      const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+      rec.labelEl.style.display = '';
+      rec.labelEl.style.left = `${x.toFixed(1)}px`;
+      rec.labelEl.style.top = `${y.toFixed(1)}px`;
+    });
+  }
+}
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+# AGENTS.md — Portfolio Gallery Agent Guide
+
+This repository is an **Agent-Native, Zero-Build Open-Source Portfolio Gallery**.
+Any coding agent (Antigravity, Claude Code, Codex, Cursor, Windsurf, Copilot, etc.) can read this file to understand the exact repository contracts and build new themes or register user portfolios without breaking verification.
+
+---
+
+## 1. Repository Map
+
+| Path | Purpose |
+| :--- | :--- |
+| `index.html` | Main Hub (Theme Gallery + Live GitHub `?user=` preview + Community Showcase + JSON submission helper) |
+| `registry.json` | Machine-readable catalog of all themes (`status: "live" \| "planned" \| "idea"`) |
+| `community.json` | Machine-readable catalog of community portfolios built with Portfolio Gallery |
+| `data/portfolio.json` | Default official demo dataset (neutral sample — never commit personal private data here) |
+| `data/portfolio.example.json` | Minimal starter dataset for students/beginners |
+| `schema/portfolio.schema.json` | JSON Schema shared by all themes |
+| `themes/<id>/index.html` | Self-contained, zero-build single-file themes (`tree-3d`, `forest-2d`, `constellation`, `bookshelf`) |
+| `scripts/pg.mjs` | Zero-dependency CLI (`verify`, `export`, `fetch`) |
+| `scripts/fetch-github.mjs` | GitHub API snapshot fetcher with automatic private-repo anonymization |
+| `integrations/skills/portfolio-gallery/SKILL.md` | Agent Skill specification for creating/verifying themes |
+
+---
+
+## 2. Hard Contracts (Enforced by `node scripts/pg.mjs verify`)
+
+When creating or editing any theme at `themes/<id>/index.html`, you **MUST** satisfy all 5 rules:
+
+1. **Single-File Zero-Build**: Everything lives in `themes/<id>/index.html`. No npm build step. External libraries (e.g. Three.js) must be loaded via `<script type="importmap">` + ESM CDN.
+2. **Exact `<script type="module">` Tag**: `scripts/pg.mjs export` injects `#portfolio-data` right before `<script type="module">`. Keep that exact tag string.
+3. **3-Way Data Loading Priority**:
+   - `?user=<github-id>`: Fetch public repos from GitHub REST API (cache in `sessionStorage` key `pg_gh_user_<lower>`, group by `language || 'General'`, map `homepage` URLs to `releases`, preserve `?user=` on `← 갤러리` back link).
+   - `#portfolio-data` (`<script id="portfolio-data" type="application/json">`): Used when exported as a standalone HTML file.
+   - `params.get('data') || '../../data/portfolio.json'`: Default JSON fetch.
+4. **Privacy-First Anonymity**:
+   - Whenever `repo.private === true`, **NEVER** render or expose `repo.url` or `repo.description`.
+   - Still render the visual node (leaf, star, book, window, etc.) anonymously so the viewer feels the creator's true volume of effort.
+5. **Visual & UX Quality Baseline (`그루` Standard)**:
+   - Prefer rich 3D Three.js (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `OrbitControls`, smooth `flyTo` camera transitions, ambient particles, lighting/mood presets) or museum-grade interactive canvas/SVG.
+   - Always include: `← 갤러리` back link, search box, owner quick-jump chips, hover tooltip, click inspector drawer, and responsive mobile framing.
+
+---
+
+## 3. Common Agent Workflows
+
+### A. Build a New Theme
+1. Read `integrations/skills/portfolio-gallery/SKILL.md` and `themes/tree-3d/index.html` as reference.
+2. Create `themes/<new-id>/index.html`.
+3. Register it in `registry.json` (`status: "live"`, `entry: "./themes/<new-id>/index.html"`).
+4. Run `node scripts/pg.mjs verify <new-id>`.
+5. Test standalone export: `node scripts/pg.mjs export <new-id> --out dist/<new-id>-standalone.html`.
+
+### B. Generate a User's Portfolio & Export
+```bash
+node scripts/pg.mjs fetch --user <github-id>
+# With organizations & anonymized private repos:
+# GITHUB_TOKEN=<token> node scripts/pg.mjs fetch --user <github-id> --orgs org1,org2
+node scripts/pg.mjs verify
+node scripts/pg.mjs export tree-3d --out dist/index.html
+```
+
+### C. Register a Portfolio in the Community Showcase
+Append an entry to `community.json` (`entries` array) with `id`, `title`, `author`, `github`, `theme`, `url`, `role`, `description`, `tags`, `addedAt`, then run `node scripts/pg.mjs verify`.

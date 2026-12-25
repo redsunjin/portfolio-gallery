@@ -3,8 +3,8 @@
  * Portfolio Gallery — GitHub Snapshot Fetcher (Zero Dependencies)
  *
  * Usage:
- *   node scripts/fetch-github.mjs --user redsunjin
- *   GITHUB_TOKEN=ghp_xxx node scripts/fetch-github.mjs --user redsunjin --orgs org1,org2
+ *   node scripts/fetch-github.mjs --user <your-github-id>
+ *   GITHUB_TOKEN=ghp_xxx node scripts/fetch-github.mjs --user <your-github-id> --orgs org1,org2
  *
  * Privacy-first:
  *   Private repositories are automatically anonymized (name, description, and url stripped)
@@ -101,12 +101,12 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   const output = {
     meta: {
-      title: existing.meta?.title || '그루',
-      subtitle: existing.meta?.subtitle || '배움과 작업의 나무',
-      eyebrow: existing.meta?.eyebrow || `${user.toUpperCase()} · TREE OF MAKING`,
+      title: existing.meta?.title && existing.meta.title !== 'Portfolio Gallery' ? existing.meta.title : user,
+      subtitle: existing.meta?.subtitle || '배움과 작업의 기록',
+      eyebrow: `${user.toUpperCase()} · PORTFOLIO GALLERY`,
       author: user,
       date: today,
-      notice: existing.meta?.notice || '비공개 저장소는 익명 잎으로 표시되며, 이름과 링크를 공개하지 않습니다.'
+      notice: existing.meta?.notice || '비공개 저장소는 익명 요소로 표시되며, 이름과 링크를 공개하지 않습니다.'
     },
     owners,
     releases: existing.releases || {}

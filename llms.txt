@@ -1,0 +1,24 @@
+# Portfolio Gallery
+
+> Turn any developer's or student's GitHub repositories into interactive 3D visual portfolios from one standard `portfolio.json` — zero build, privacy-first, and agent-native.
+
+## Key Files for LLMs & Coding Agents
+- Architecture & Rules for Agents: /AGENTS.md
+- Agent Creation Skill: /integrations/skills/portfolio-gallery/SKILL.md
+- Theme Catalog Registry: /registry.json
+- Community Showcase Registry: /community.json
+- Standard Data Schema: /schema/portfolio.schema.json
+- Official Demo Dataset: /data/portfolio.json
+- Minimal Starter Dataset: /data/portfolio.example.json
+- Verification & Export CLI: /scripts/pg.mjs
+
+## Live Themes (All 3D Interactive, Single-File, Zero-Build)
+- `tree-3d` (그루): /themes/tree-3d/index.html — 3D sculpted tree (owners = branches, repos = leaves, releases = glowing fruits)
+- `forest-2d` (숲): /themes/forest-2d/index.html — 3D meadow diorama forest with winding creek & day/sunset/night firefly modes
+- `constellation` (별자리): /themes/constellation/index.html — 3D celestial observatory with brass armillary rings, MST star lines & ringed planets
+- `bookshelf` (서재): /themes/bookshelf/index.html — 3D architectural oak library with pull-out books, canvas spine titles & brass sconce lamps
+
+## Quick CLI Commands (Node.js 18+, Zero Dependencies)
+- Collect GitHub data: `node scripts/pg.mjs fetch --user <github-id> [--orgs org1,org2]`
+- Verify registry, schema, privacy, community: `node scripts/pg.mjs verify`
+- Export single deployable HTML: `node scripts/pg.mjs export <theme-id> --out dist/<theme-id>.html`

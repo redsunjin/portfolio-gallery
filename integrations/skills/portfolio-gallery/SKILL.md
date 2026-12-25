@@ -1,46 +1,48 @@
 ---
 name: portfolio-gallery
 description: >
-  Agent-native skill for creating, verifying, and exporting interactive GitHub portfolio themes
-  in Portfolio Gallery (inspired by HKUDS/Game-Anything). Use when a user asks to create a new
-  visual portfolio theme from their GitHub repositories or README, customize an existing theme,
-  or export a standalone GitHub Pages HTML file.
+  Agent-native skill for creating, verifying, and exporting interactive 3D GitHub portfolio themes
+  in Portfolio Gallery, or registering a user's showcase in community.json. Use when a user asks to
+  create a new visual portfolio theme (e.g., building, ship, garden, museum), customize an existing
+  theme, fetch their GitHub portfolio data, or export a standalone GitHub Pages HTML file.
 ---
 
 # Portfolio Gallery — Agent Creation Skill
 
-Turn any developer's GitHub work (`data/portfolio.json`) into an interactive, zero-build web showcase.
+Turn any developer's or student's GitHub work (`data/portfolio.json`) into an interactive, zero-build 3D web showcase.
 
 ## Creation Modes
 
 Choose the mode that matches the user's request:
-- **Native Mode (default)**: User gives a brief metaphor (e.g., *"내 GitHub을 별자리로 만들어줘"*, *"서재 테마 만들어줘"*). Design the visual metaphor, build `themes/<id>/index.html`, register it in `registry.json`, verify, and share a live preview.
-- **Guided Mode**: User wants to review concepts first. Propose 2–3 visual metaphors + interaction mappings (owner → ?, repo → ?, release → ?) before writing code.
+- **Native Mode (default)**: User gives a brief metaphor (e.g., *"내 GitHub으로 항해하는 배 테마 만들어줘"*, *"도시 빌딩 숲 테마 만들어줘"*). Design the visual metaphor (`owner → ?`, `repo → ?`, `release → ?`), build `themes/<id>/index.html`, register it in `registry.json`, verify, and preview.
+- **Guided Mode**: User wants to explore concepts first. Propose 2–3 visual metaphors + interaction mappings before writing code.
+- **Showcase Registration Mode**: User wants to publish their portfolio to the Community Showcase. Add an entry to `community.json` and run `node scripts/pg.mjs verify`.
 
 ## Core Design Rules
 
-1. **Single-File Zero-Build Theme**:
-   - Place the theme at `themes/<id>/index.html`.
-   - No bundler or `npm install` required; use native Web APIs or ESM CDN (`importmap`).
-2. **Standard Data Contract (`schema/portfolio.schema.json`)**:
-   - Load data via `new URLSearchParams(location.search).get('data') || '../../data/portfolio.json'`.
-   - Also support an embedded `<script id="portfolio-data" type="application/json">` fallback so `pg export` can bundle the theme + data into one standalone HTML file for GitHub Pages.
+1. **Single-File Zero-Build Theme (`themes/<id>/index.html`)**:
+   - No bundler or `npm install`; use native Web APIs or ESM CDN (`<script type="importmap">` + Three.js).
+   - Keep an exact `<script type="module">` tag so `pg export` can inject `#portfolio-data`.
+2. **3-Way Data Loading Contract (`schema/portfolio.schema.json`)**:
+   - `?user=<github-id>`: Fetch public repos from GitHub REST API (`sessionStorage` cache `pg_gh_user_<lower>`), group by `language || 'General'`, map `homepage` URLs to `releases`, and preserve `?user=` on the `← 갤러리` link.
+   - `#portfolio-data`: Embedded `<script id="portfolio-data" type="application/json">` for standalone exports.
+   - `params.get('data') || '../../data/portfolio.json'`: Default external JSON fetch.
 3. **Privacy-First Anonymity**:
-   - Never expose URLs or descriptions for entries where `repo.private === true`.
-   - Still render them visually so the viewer feels the true density of the creator's effort.
-4. **Humble, Clear Visual Communication**:
-   - Avoid boastful copy; focus on learning, crafting, and steady accumulation.
-   - Always include search/filter, hover tooltip, click inspector, and a `← 갤러리` back link.
+   - Never expose URLs or descriptions when `repo.private === true`.
+   - Still render private entries visually (anonymous leaf, star, linen notebook, lit window, etc.) so the viewer sees the true density of effort.
+4. **Museum-Grade Visual Polish (`그루` Quality Standard)**:
+   - Use rich 3D lighting (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `FogExp2`), smooth `flyTo` camera flights, ambient particles, and at least 2 lighting/mood presets (e.g., Day / Night).
+   - Always include: `← 갤러리` back link, search/filter, owner quick-jump chips, hover tooltip, click inspector, and responsive aspect-ratio camera framing.
 
 ## Verification & Export Workflow
 
-After creating or editing a theme, always run:
+After creating or editing a theme or `community.json`, always run:
 
 ```bash
-node scripts/pg.mjs verify <theme-id>
+node scripts/pg.mjs verify
 ```
 
-To package a theme + user's `data/portfolio.json` into a single deployable HTML file (for GitHub Pages `docs/`):
+To package a theme + `data/portfolio.json` into a single deployable HTML file (for GitHub Pages):
 
 ```bash
 node scripts/pg.mjs export <theme-id> --out dist/<theme-id>.html

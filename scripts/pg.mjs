@@ -86,6 +86,27 @@ function runVerify(targetThemeId) {
   verifyDataFile('data/portfolio.json', errors);
   verifyDataFile('data/portfolio.example.json', errors);
 
+  // Verify community.json showcase registry if present
+  const commPath = path.resolve(ROOT, 'community.json');
+  if (fs.existsSync(commPath)) {
+    try {
+      const comm = readJson('community.json');
+      if (!Array.isArray(comm.entries)) {
+        errors.push('community.json: entries must be an array.');
+      } else {
+        for (const entry of comm.entries) {
+          if (!entry.id || !entry.title || !entry.author || !entry.theme || !entry.url) {
+            errors.push(`community.json: entry "${entry.id || '?'}" is missing required fields (id, title, author, theme, url).`);
+          } else if (!/^https?:\/\//i.test(entry.url)) {
+            errors.push(`community.json: entry "${entry.id}" url must start with http:// or https://.`);
+          }
+        }
+      }
+    } catch (e) {
+      errors.push(`community.json: ${e.message}`);
+    }
+  }
+
   if (errors.length > 0) {
     console.error('❌ Verification failed:');
     for (const err of errors) console.error(`  - ${err}`);

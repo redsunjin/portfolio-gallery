@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "title": "Community Showcase",
+  "description": "Portfolio Gallery로 만든 개발자·학생들의 포트폴리오 쇼케이스 목록입니다. PR로 자신의 갤러리를 등록해 홍보하고 공유해 보세요!",
+  "entries": [
+    {
+      "id": "redsunjin-gru",
+      "title": "그루 · 배움과 작업의 나무",
+      "author": "redsunjin",
+      "github": "https://github.com/redsunjin",
+      "theme": "tree-3d",
+      "url": "https://redsunjin.github.io/.github/",
+      "role": "Creator · 1호 쇼케이스",
+      "description": "여러 조직과 수백 개의 공개·비공개 저장소, 외부 출시작을 하나의 3D 인터랙티브 나무에 담아낸 첫 번째 그루 포트폴리오입니다.",
+      "tags": ["그루", "3D", "1호 쇼케이스", "개발자"],
+      "featured": true,
+      "addedAt": "2026-12-25"
+    }
+  ]
+}

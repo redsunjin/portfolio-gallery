@@ -16,8 +16,27 @@
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 36px) 72px; }
+  .top-nav {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(247, 244, 232, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--edge);
+  }
+  .top-nav-inner {
+    max-width: 1080px; margin: 0 auto; padding: 10px clamp(16px, 4vw, 36px);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .nav-brand { font-weight: 800; font-size: 15px; letter-spacing: -.02em; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .nav-link {
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    color: var(--muted); text-decoration: none; border: 1px solid transparent;
+  }
+  .nav-link:hover { color: var(--ink); background: var(--card); border-color: var(--edge); }
+  .nav-link.is-highlight { background: var(--accent-soft); color: var(--accent); border-color: rgba(44, 110, 73, 0.25); }
+  .nav-pill { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #fff; margin-left: 4px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 30px clamp(16px, 4vw, 36px) 72px; }
   header { display: flex; flex-direction: column; gap: 10px; padding-bottom: 26px; border-bottom: 1px solid var(--edge); }
   .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
   h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: -.04em; line-height: 1.08; }
@@ -29,6 +48,22 @@
     font-size: 13px; color: var(--muted); width: fit-content;
   }
   .stats-pill strong { color: var(--ink); }
+
+  .try-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--edge);
+    box-shadow: 0 6px 20px rgba(24, 42, 30, 0.05);
+  }
+  .try-bar label { font-size: 13px; font-weight: 700; color: var(--ink); margin-right: 4px; }
+  .try-bar input {
+    flex: 1; min-width: 190px; max-width: 280px; height: 38px; padding: 0 12px;
+    border-radius: 10px; border: 1px solid var(--edge);
+    background: var(--paper); color: var(--ink); font: inherit; font-size: 13.5px;
+  }
+  .try-bar input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .try-hint { font-size: 12px; color: var(--muted); width: 100%; margin: 2px 0 0; }
+  .try-hint.is-error { color: #b53a2d; font-weight: 600; }
 
   .toolbar {
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
@@ -78,6 +113,41 @@
   .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn:hover { filter: brightness(0.95); }
 
+  #themes, #community, #howto { scroll-margin-top: 96px; }
+  .community-section { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--edge); }
+  .community-lead { margin: 0 0 18px; font-size: 14px; color: var(--muted); max-width: 720px; }
+  .card.is-featured { border-color: rgba(201, 141, 40, 0.55); background: linear-gradient(180deg, #fffdf5 0%, #fcf8ea 100%); }
+  .card.is-invite {
+    border-style: dashed; background: rgba(255, 253, 245, 0.6);
+    justify-content: center; align-items: flex-start; gap: 10px;
+  }
+  .author-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+  .author-row a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .author-row a:hover { color: var(--accent); text-decoration: underline; }
+  .badge.is-gold { background: rgba(201, 141, 40, 0.18); color: #9c6615; }
+
+  dialog.submit-dialog {
+    border: 1px solid var(--edge); border-radius: 20px; padding: 24px;
+    background: var(--card); color: var(--ink); max-width: min(560px, calc(100vw - 32px)); width: 100%;
+    box-shadow: 0 24px 60px rgba(18, 34, 24, 0.22);
+  }
+  dialog.submit-dialog::backdrop { background: rgba(18, 30, 22, 0.45); backdrop-filter: blur(4px); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .dialog-head h3 { margin: 0; font-size: 1.2rem; }
+  .dialog-close { border: 0; background: transparent; font-size: 22px; color: var(--muted); cursor: pointer; padding: 2px 8px; border-radius: 8px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .field.is-full { grid-column: 1 / -1; }
+  .field input, .field select, .field textarea {
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--edge);
+    background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 400;
+  }
+  .json-preview {
+    margin: 14px 0 12px; padding: 12px; border-radius: 12px;
+    background: #1a2620; color: #e4f2e8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; overflow-x: auto; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+  }
+
   .howto {
     margin-top: 38px; background: var(--card); border: 1px solid var(--edge);
     border-radius: 18px; padding: 22px 24px;
@@ -98,18 +168,36 @@
 </style>
 </head>
 <body>
+<nav class="top-nav" aria-label="메인 메뉴">
+  <div class="top-nav-inner">
+    <a class="nav-brand" href="#">🌳 Portfolio Gallery</a>
+    <div class="nav-links">
+      <a class="nav-link" href="#themes">테마 갤러리</a>
+      <a class="nav-link is-highlight" href="#community">갤러리 커뮤니티<span class="nav-pill" id="nav-comm-count">0</span></a>
+      <a class="nav-link" href="#howto">시작하기</a>
+      <button class="btn primary" id="nav-submit-btn" type="button" style="padding:6px 12px;font-size:12.5px;">+ 내 갤러리 등록</button>
+    </div>
+  </div>
+</nav>
 <main class="wrap">
   <header>
     <span class="eyebrow">AGENT-NATIVE OPEN SOURCE · PORTFOLIO GALLERY</span>
     <h1>Portfolio Gallery</h1>
     <p class="lead">
-      GitHub 저장소와 README 데이터를 하나의 표준 JSON(<code>portfolio.json</code>)으로 모아,
-      AI 에이전트 또는 커뮤니티 테마로 다양한 시각 포트폴리오를 만들고 GitHub Pages에서 운영하는 오픈소스입니다.
+      개발자와 학생 누구나 GitHub 저장소를 하나의 표준 JSON(<code>portfolio.json</code>)으로 모아,
+      다양한 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.
     </p>
-    <div class="stats-pill" id="stats">데이터를 불러오는 중...</div>
+    <div class="stats-pill" id="stats">공식 데모 데이터를 불러오는 중...</div>
+    <form class="try-bar" id="try-github-form">
+      <label for="gh-user-input">내 GitHub으로 바로 체험</label>
+      <input id="gh-user-input" type="text" placeholder="GitHub 아이디 입력 (예: octocat)" autocomplete="off" spellcheck="false">
+      <button class="btn primary" type="submit" id="gh-try-btn">내 작업으로 보기</button>
+      <button class="btn" type="button" id="gh-reset-btn" hidden>공식 데모로 돌아가기</button>
+      <p class="try-hint" id="try-hint">로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.</p>
+    </form>
   </header>
 
-  <div class="toolbar">
+  <div class="toolbar" id="themes">
     <h2>테마 갤러리 (<span id="theme-count">0</span>)</h2>
     <div class="filter-group">
       <button class="tab is-active" data-status="all" type="button">전체</button>
@@ -121,43 +209,203 @@
 
   <section class="grid" id="gallery-grid"></section>
 
-  <section class="howto">
-    <h2>내 GitHub으로 만들고 운영하는 3단계</h2>
+  <section class="community-section" id="community">
+    <div class="toolbar" style="margin-top:0;">
+      <h2>🌍 갤러리 커뮤니티 (<span id="comm-count">0</span>)</h2>
+      <div class="filter-group">
+        <button class="tab is-active" data-comm-theme="all" type="button">전체</button>
+        <button class="tab" data-comm-theme="tree-3d" type="button">🌳 그루</button>
+        <button class="tab" data-comm-theme="forest-2d" type="button">🌲 숲</button>
+        <button class="tab" data-comm-theme="constellation" type="button">✨ 별자리</button>
+        <button class="tab" data-comm-theme="bookshelf" type="button">📚 서재</button>
+        <button class="btn primary" id="open-submit-btn" type="button" style="padding:7px 12px;font-size:12.5px;">+ 내 포트폴리오 등록</button>
+      </div>
+    </div>
+    <p class="community-lead">
+      Portfolio Gallery로 만든 개발자와 학생들의 실제 포트폴리오를 모아 소개하고 서로 홍보하는 공간입니다.
+      내 갤러리를 만들어 GitHub Pages에 올렸다면 <code>community.json</code> PR로 바로 등록해 보세요!
+    </p>
+    <div class="grid" id="community-grid"></div>
+  </section>
+
+  <section class="howto" id="howto">
+    <h2>내 GitHub으로 만들고 키워나가는 3단계</h2>
     <div class="steps">
       <div class="step">
-        <strong>1. GitHub 데이터 수집</strong>
-        <code>node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 저장소를 모읍니다. 비공개 저장소는 자동 익명화됩니다.
+        <strong>1. 저장소 Fork &amp; 데이터 수집</strong>
+        학생·개발자 누구나 이 저장소를 Fork한 뒤 <code>node scripts/pg.mjs fetch --user &lt;id&gt;</code>로 내 작업을 모읍니다. 비공개 저장소는 자동 익명화됩니다.
       </div>
       <div class="step">
-        <strong>2. 에이전트로 새 테마 제작 &amp; 검증</strong>
-        <code>integrations/skills/portfolio-gallery</code> 스킬로 새 테마를 만들고 <code>node scripts/pg.mjs verify</code>로 프라이버시와 스키마를 검증합니다.
+        <strong>2. 원하는 테마로 키우고 확장</strong>
+        그루·숲·별자리·서재 4가지 테마로 바로 감상하고, <code>integrations/skills/portfolio-gallery</code> 스킬로 나만의 새 테마를 추가해 <code>pg verify</code>로 검증합니다.
       </div>
       <div class="step">
-        <strong>3. 갤러리 운영 또는 단일 HTML 배포</strong>
-        저장소 전체를 GitHub Pages로 열거나, <code>node scripts/pg.mjs export tree-3d</code>로 단일 HTML 1장으로 내보내 배포합니다.
+        <strong>3. GitHub Pages로 성장 기록 공유</strong>
+        저장소 전체를 GitHub Pages로 열거나, <code>node scripts/pg.mjs export &lt;theme-id&gt;</code>로 단일 HTML 1장으로 내보내 이력서·블로그에 공유합니다.
       </div>
     </div>
   </section>
 
   <footer>
     <span>MIT License · Inspired by <a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener noreferrer">HKUDS/Game-Anything</a></span>
-    <span>Registry: <a href="./registry.json">registry.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
+    <span>Registry: <a href="./registry.json">registry.json</a> · Community: <a href="./community.json">community.json</a> · Schema: <a href="./schema/portfolio.schema.json">portfolio.schema.json</a></span>
   </footer>
 </main>
 
+<dialog class="submit-dialog" id="submit-dialog" aria-labelledby="submit-dialog-title">
+  <div class="dialog-head">
+    <h3 id="submit-dialog-title">🌍 갤러리 커뮤니티에 내 포트폴리오 등록</h3>
+    <button class="dialog-close" id="close-submit-btn" type="button" aria-label="닫기">×</button>
+  </div>
+  <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">
+    아래 정보를 입력하면 <code>community.json</code>에 바로 붙여넣을 JSON 코드가 생성됩니다. 복사해서 PR로 등록하면 커뮤니티에 함께 소개됩니다.
+  </p>
+  <div class="form-grid">
+    <label class="field">GitHub 아이디
+      <input id="sub-author" type="text" placeholder="예: your-github-id">
+    </label>
+    <label class="field">사용한 테마
+      <select id="sub-theme">
+        <option value="tree-3d">🌳 그루 (tree-3d)</option>
+        <option value="forest-2d">🌲 숲 (forest-2d)</option>
+        <option value="constellation">✨ 별자리 (constellation)</option>
+        <option value="bookshelf">📚 서재 (bookshelf)</option>
+      </select>
+    </label>
+    <label class="field is-full">포트폴리오 제목
+      <input id="sub-title" type="text" placeholder="예: 나만의 배움과 작업의 나무">
+    </label>
+    <label class="field is-full">배포된 포트폴리오 URL (GitHub Pages 등)
+      <input id="sub-url" type="url" placeholder="https://your-id.github.io/portfolio-gallery/">
+    </label>
+    <label class="field is-full">한 줄 소개
+      <textarea id="sub-desc" rows="2" placeholder="예: 컴퓨터공학을 전공하며 만든 사이드 프로젝트와 학습 기록을 모았습니다."></textarea>
+    </label>
+  </div>
+  <pre class="json-preview" id="sub-json-preview"></pre>
+  <div class="actions" style="justify-content:flex-end;">
+    <button class="btn" id="copy-json-btn" type="button">JSON 복사하기</button>
+    <a class="btn primary" href="./CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">PR 등록 가이드 보기 ↗</a>
+  </div>
+</dialog>
+
 <script type="module">
-  // 1. Load user portfolio stats
-  try {
-    const res = await fetch('./data/portfolio.json');
-    if (!res.ok) throw new Error('fetch failed');
-    const data = await res.json();
+  const params = new URLSearchParams(location.search);
+  const statsEl = document.getElementById('stats');
+  const tryForm = document.getElementById('try-github-form');
+  const ghInput = document.getElementById('gh-user-input');
+  const ghTryBtn = document.getElementById('gh-try-btn');
+  const ghResetBtn = document.getElementById('gh-reset-btn');
+  const tryHint = document.getElementById('try-hint');
+
+  let activeUser = (params.get('user') || '').trim();
+
+  function buildPortfolioFromGithub(user, rawRepos) {
+    const byLang = new Map();
+    const releases = {};
+    for (const r of rawRepos) {
+      const group = r.language || 'General';
+      if (!byLang.has(group)) byLang.set(group, []);
+      byLang.get(group).push({
+        name: r.name,
+        private: false,
+        archived: Boolean(r.archived),
+        ...(r.description ? { description: r.description } : {}),
+        url: r.html_url
+      });
+      if (r.homepage && /^https?:\/\//i.test(r.homepage.trim())) {
+        const key = group.toLowerCase();
+        if (!releases[key]) releases[key] = [];
+        releases[key].push({ name: r.name, url: r.homepage.trim(), kind: '출시/데모' });
+      }
+    }
+    const owners = [...byLang.entries()]
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([name, repos]) => ({ name, repos }));
+
+    return {
+      meta: {
+        title: user,
+        subtitle: `${user}의 배움과 작업 기록`,
+        eyebrow: `${user.toUpperCase()} · LIVE PREVIEW`,
+        author: user,
+        date: new Date().toISOString().slice(0, 10),
+        notice: '브라우저 즉시 체험은 GitHub 공개 저장소만 표시합니다. 비공개 저장소를 익명으로 포함하려면 CLI(pg fetch)를 사용하세요.'
+      },
+      owners,
+      releases
+    };
+  }
+
+  async function fetchGithubUserPortfolio(user) {
+    const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    if (res.status === 404) throw new Error(`"${user}" GitHub 계정을 찾을 수 없습니다.`);
+    if (res.status === 403) throw new Error('GitHub API 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.');
+    if (!res.ok) throw new Error(`GitHub API 오류 (${res.status})`);
+    const raw = await res.json();
+    if (!Array.isArray(raw) || raw.length === 0) {
+      throw new Error(`"${user}" 계정에 공개 저장소가 없습니다.`);
+    }
+    const portfolio = buildPortfolioFromGithub(user, raw);
+    sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+    return portfolio;
+  }
+
+  function renderStats(data, isLiveUser = false) {
     const repos = data.owners.flatMap(o => o.repos);
     const priv = repos.filter(r => r.private).length;
     const fruits = Object.values(data.releases || {}).reduce((s, a) => s + a.length, 0);
-    document.getElementById('stats').innerHTML =
-      `현재 데이터: <strong>${data.meta.author}</strong> · ${data.meta.date} · 조직 <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>(비공개 ${priv}) · 출시작 <strong>${fruits}</strong>`;
-  } catch {
-    document.getElementById('stats').textContent = '표준 portfolio.json 데이터를 연결하면 요약이 표시됩니다.';
+    const stage = repos.length >= 80 ? '✨ 깊은 아카이브'
+      : repos.length >= 30 ? '🌳 울창한 작업실'
+      : repos.length >= 10 ? '🌿 자라나는 정원'
+      : '🌱 새싹 갤러리';
+    const label = isLiveUser ? `실시간 체험 · <strong>@${data.meta.author}</strong>` : `공식 데모 · <strong>${data.meta.author}</strong>`;
+    const groupLabel = isLiveUser ? '언어 그룹' : '조직';
+    statsEl.innerHTML =
+      `<span>${stage}</span> · ${label} · ${groupLabel} <strong>${data.owners.length}</strong> · 저장소 <strong>${repos.length}</strong>${priv ? `(비공개 ${priv})` : ''} · 출시작 <strong>${fruits}</strong>`;
+  }
+
+  async function loadDemoStats() {
+    try {
+      const res = await fetch('./data/portfolio.json');
+      if (!res.ok) throw new Error('fetch failed');
+      renderStats(await res.json(), false);
+    } catch {
+      statsEl.textContent = '표준 portfolio.json 데이터를 연결하면 요약이 표시됩니다.';
+    }
+  }
+
+  async function activateGithubUser(user) {
+    const clean = user.trim().replace(/^@/, '');
+    if (!clean) return;
+    ghTryBtn.disabled = true;
+    ghTryBtn.textContent = '불러오는 중...';
+    tryHint.classList.remove('is-error');
+    tryHint.textContent = `@${clean}의 공개 저장소를 불러오는 중입니다...`;
+    try {
+      const data = await fetchGithubUserPortfolio(clean);
+      activeUser = clean;
+      ghInput.value = clean;
+      ghResetBtn.hidden = false;
+      renderStats(data, true);
+      tryHint.textContent = `@${clean} 데이터로 연결되었습니다! 아래 테마 카드를 눌러 바로 감상해 보세요.`;
+      const nextUrl = new URL(location.href);
+      nextUrl.searchParams.set('user', clean);
+      history.replaceState(null, '', nextUrl);
+      renderGallery();
+    } catch (err) {
+      tryHint.classList.add('is-error');
+      tryHint.textContent = err.message;
+    } finally {
+      ghTryBtn.disabled = false;
+      ghTryBtn.textContent = '내 작업으로 보기';
+    }
   }
 
   // 2. Load registry.json and render interactive gallery
@@ -191,9 +439,15 @@
 
       let actionsHtml = '';
       if (t.status === 'live' && t.entry) {
-        actionsHtml = `
-          <a class="btn primary" href="${t.entry}">${t.title} 열기 ↗</a>
-          <a class="btn" href="${t.entry}?data=../../data/portfolio.example.json">샘플 보기</a>`;
+        if (activeUser) {
+          actionsHtml = `
+            <a class="btn primary" href="${t.entry}?user=${encodeURIComponent(activeUser)}">@${activeUser} 보기 ↗</a>
+            <a class="btn" href="${t.entry}">공식 데모</a>`;
+        } else {
+          actionsHtml = `
+            <a class="btn primary" href="${t.entry}">${t.title} 체험하기 ↗</a>
+            <a class="btn" href="${t.entry}?data=../../data/portfolio.example.json">미니 샘플</a>`;
+        }
       } else if (t.entry && t.entry.startsWith('http')) {
         actionsHtml = `<a class="btn" href="${t.entry}" target="_blank" rel="noopener noreferrer">참고 데모 ↗</a>`;
       } else {
@@ -216,6 +470,24 @@
     });
   }
 
+  tryForm.addEventListener('submit', e => {
+    e.preventDefault();
+    activateGithubUser(ghInput.value);
+  });
+
+  ghResetBtn.addEventListener('click', () => {
+    activeUser = '';
+    ghInput.value = '';
+    ghResetBtn.hidden = true;
+    tryHint.classList.remove('is-error');
+    tryHint.textContent = '로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.';
+    const nextUrl = new URL(location.href);
+    nextUrl.searchParams.delete('user');
+    history.replaceState(null, '', nextUrl);
+    loadDemoStats();
+    renderGallery();
+  });
+
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
       statusFilter = btn.dataset.status;
@@ -229,6 +501,139 @@
   });
 
   renderGallery();
+  if (activeUser) {
+    activateGithubUser(activeUser);
+  } else {
+    loadDemoStats();
+  }
+
+  // 3. Load community.json and render Community Showcase
+  const themeMetaMap = Object.fromEntries(registry.themes.map(t => [t.id, t]));
+  const commGrid = document.getElementById('community-grid');
+  const commCountEl = document.getElementById('comm-count');
+  const navCommCountEl = document.getElementById('nav-comm-count');
+  let commThemeFilter = 'all';
+  let communityEntries = [];
+
+  try {
+    const commRes = await fetch('./community.json');
+    if (commRes.ok) {
+      const commData = await commRes.json();
+      communityEntries = Array.isArray(commData.entries) ? commData.entries : [];
+    }
+  } catch {}
+
+  navCommCountEl.textContent = String(communityEntries.length);
+
+  function renderCommunity() {
+    const filtered = communityEntries.filter(item => commThemeFilter === 'all' || item.theme === commThemeFilter);
+    commCountEl.textContent = String(filtered.length);
+    commGrid.innerHTML = '';
+
+    filtered.forEach(item => {
+      const tm = themeMetaMap[item.theme] || { icon: '🎨', title: item.theme };
+      const card = document.createElement('article');
+      card.className = `card ${item.featured ? 'is-featured' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="card-top">
+            <span class="icon">${tm.icon}</span>
+            <span class="badge ${item.featured ? 'is-gold' : ''}">${item.role || tm.title}</span>
+          </div>
+          <h3>${item.title}</h3>
+          <div class="author-row">
+            <a href="${item.github || `https://github.com/${encodeURIComponent(item.author)}`}" target="_blank" rel="noopener noreferrer">@${item.author}</a>
+            <span>·</span>
+            <span>${tm.title} 테마</span>
+          </div>
+          <p>${item.description || ''}</p>
+          <div class="tags">${(item.tags || []).map(tag => `<span class="tag">#${tag}</span>`).join('')}</div>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="${item.url}" target="_blank" rel="noopener noreferrer">포트폴리오 방문 ↗</a>
+          <button class="btn" type="button" data-try-author="${item.author}">테마 바꿔 체험</button>
+        </div>`;
+      card.querySelector('[data-try-author]')?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        activateGithubUser(item.author);
+      });
+      commGrid.appendChild(card);
+    });
+
+    // Always append an inviting "Add your portfolio" card
+    const invite = document.createElement('article');
+    invite.className = 'card is-invite';
+    invite.innerHTML = `
+      <span class="icon">🌱</span>
+      <h3>다음 주인공이 되어보세요</h3>
+      <p style="margin:0;">학생·개발자 누구나 이 오픈소스로 만든 나만의 포트폴리오를 커뮤니티에 등록하고 홍보할 수 있습니다.</p>
+      <div class="actions" style="margin-top:6px;">
+        <button class="btn primary" type="button" id="invite-submit-btn">+ 내 포트폴리오 등록하기</button>
+      </div>`;
+    invite.querySelector('#invite-submit-btn').addEventListener('click', openSubmitDialog);
+    commGrid.appendChild(invite);
+  }
+
+  document.querySelectorAll('[data-comm-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      commThemeFilter = btn.dataset.commTheme;
+      document.querySelectorAll('[data-comm-theme]').forEach(b => b.classList.toggle('is-active', b === btn));
+      renderCommunity();
+    });
+  });
+
+  // 4. Interactive Community Registration JSON Generator Dialog
+  const submitDialog = document.getElementById('submit-dialog');
+  const subAuthor = document.getElementById('sub-author');
+  const subTheme = document.getElementById('sub-theme');
+  const subTitle = document.getElementById('sub-title');
+  const subUrl = document.getElementById('sub-url');
+  const subDesc = document.getElementById('sub-desc');
+  const subPreview = document.getElementById('sub-json-preview');
+  const copyJsonBtn = document.getElementById('copy-json-btn');
+
+  function updateSnippet() {
+    const author = (subAuthor.value.trim() || 'your-github-id').replace(/^@/, '');
+    const theme = subTheme.value;
+    const tm = themeMetaMap[theme] || { title: theme };
+    const snippet = {
+      id: `${author.toLowerCase()}-${theme}`,
+      title: subTitle.value.trim() || `${author}의 ${tm.title}`,
+      author,
+      github: `https://github.com/${author}`,
+      theme,
+      url: subUrl.value.trim() || `https://${author}.github.io/portfolio-gallery/`,
+      role: 'Community Maker',
+      description: subDesc.value.trim() || 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
+      tags: [tm.title, '포트폴리오'],
+      addedAt: new Date().toISOString().slice(0, 10)
+    };
+    subPreview.textContent = JSON.stringify(snippet, null, 2);
+  }
+
+  function openSubmitDialog() {
+    if (activeUser && !subAuthor.value) subAuthor.value = activeUser;
+    updateSnippet();
+    submitDialog.showModal();
+  }
+
+  document.getElementById('nav-submit-btn').addEventListener('click', openSubmitDialog);
+  document.getElementById('open-submit-btn').addEventListener('click', openSubmitDialog);
+  document.getElementById('close-submit-btn').addEventListener('click', () => submitDialog.close());
+  submitDialog.addEventListener('click', e => { if (e.target === submitDialog) submitDialog.close(); });
+  [subAuthor, subTheme, subTitle, subUrl, subDesc].forEach(el => el.addEventListener('input', updateSnippet));
+
+  copyJsonBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(subPreview.textContent);
+      copyJsonBtn.textContent = '복사 완료! ✓';
+      setTimeout(() => { copyJsonBtn.textContent = 'JSON 복사하기'; }, 1800);
+    } catch {
+      copyJsonBtn.textContent = '직접 선택해 복사해 주세요';
+    }
+  });
+
+  renderCommunity();
 </script>
 </body>
 </html>
