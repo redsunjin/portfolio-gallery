@@ -795,6 +795,7 @@ function mountRichPreview(repo, mountEl) {
       img.src = thumbUrl;
       img.alt = repo.name || '미리보기';
       img.loading = 'lazy';
+      img.addEventListener('error', () => { img.remove(); if (!ytId) box.remove(); });
       box.appendChild(img);
     }
     if (ytId) {
@@ -808,6 +809,7 @@ function mountRichPreview(repo, mountEl) {
         const iframe = document.createElement('iframe');
         iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
         iframe.title = repo.name || 'YouTube Video';
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
         iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
         iframe.allowFullscreen = true;
         box.appendChild(iframe);
@@ -859,7 +861,7 @@ function openPlanet(owner, rel) {
   inspBody.innerHTML = `
     <div><span class="meta-tag">${escapeHtml(owner.name)}</span><span class="meta-tag is-planet">${escapeHtml(rel.kind || '출시작')}</span></div>
     <p class="desc">외부에 공개·출시되어 궤도를 빛내는 대표 프로젝트입니다.</p>
-    ${rel.url ? `<a class="open-link" href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
+    ${safeMediaUrl(rel.url) ? `<a class="open-link" href="${escapeHtml(safeMediaUrl(rel.url))}" target="_blank" rel="noopener noreferrer">출시작 열기 ↗</a>` : ''}
     <div><button class="sub-btn" id="back-const" type="button">← ${escapeHtml(owner.name)} 별자리 보기</button></div>
   `;
   inspector.hidden = false;
