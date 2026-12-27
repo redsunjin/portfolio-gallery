@@ -43,7 +43,9 @@ jobs:
         run: |
           CHANGED=$(git diff --name-only "$BASE_REF"...HEAD)
           if echo "$CHANGED" | grep -Eqx "(showcase\.json|data/portfolio\.json)"; then
-            # Security: always execute the trusted validator from BASE_REF (never untrusted PR HEAD)
+            # Security: always execute the trusted validator & shared helpers from BASE_REF (never untrusted PR HEAD)
+            mkdir -p /tmp/lib
+            git show "$BASE_REF:scripts/lib/url-safety.mjs" > /tmp/lib/url-safety.mjs 2>/dev/null || cp scripts/lib/url-safety.mjs /tmp/lib/url-safety.mjs
             git show "$BASE_REF:scripts/check-community-pr.mjs" > /tmp/trusted-community-gate.mjs 2>/dev/null || cp scripts/check-community-pr.mjs /tmp/trusted-community-gate.mjs
             # Collect latest review state per reviewer (revoked approvals are excluded)
             APPROVERS=$(node -e '

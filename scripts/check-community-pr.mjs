@@ -13,13 +13,8 @@
 
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
+import { isSafePublicHttpsUrl, normalizeUrlKey } from './lib/url-safety.mjs';
 
-const SHORTENER_HOSTS = new Set([
-  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rb.gy', 'is.gd',
-  'shorturl.at', 'cutt.ly', 'ow.ly', 'buff.ly', 'tiny.cc', 'rebrand.ly'
-]);
-
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?|.*\.local$|.*\.internal$)/i;
 const NOT_FOUND_TITLE_RE = /\b(404|page not found|site not found|there isn't a github pages site here)\b/i;
 
 function entryLabel(entry) {
@@ -27,30 +22,6 @@ function entryLabel(entry) {
   const who = entry.author ? `@${entry.author}` : '?';
   const title = entry.title ? ` "${entry.title}"` : '';
   return `${who}${title}`;
-}
-
-function normalizeUrlKey(raw) {
-  try {
-    const u = new URL(raw.trim());
-    return `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, '') || '/'}`;
-  } catch {
-    return String(raw || '').trim().toLowerCase();
-  }
-}
-
-function isSafePublicHttpsUrl(raw) {
-  if (typeof raw !== 'string' || !raw.trim()) return { ok: false, reason: 'URL must be a string' };
-  let u;
-  try { u = new URL(raw.trim()); } catch { return { ok: false, reason: 'Invalid URL format' }; }
-  if (u.protocol !== 'https:') return { ok: false, reason: 'Only https:// URLs are allowed' };
-  const host = u.hostname.toLowerCase();
-  if (PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    return { ok: false, reason: 'Raw IP or local/private host is not allowed' };
-  }
-  if (SHORTENER_HOSTS.has(host)) {
-    return { ok: false, reason: `URL shortener (${host}) is not allowed for security` };
-  }
-  return { ok: true, url: u.toString() };
 }
 
 async function verifyLiveUrl(rawUrl) {
@@ -112,7 +83,7 @@ async function main() {
   const prAuthor = (process.env.PR_AUTHOR || '').toLowerCase();
   const prCreatedAt = process.env.PR_CREATED_AT ? Date.parse(process.env.PR_CREATED_AT) : Date.now();
   const approvalsRaw = process.env.PR_APPROVERS || '[]';
-  const maintainersRaw = process.env.MAINTAINERS || 'redsunjin';
+  const maintainersRaw = process.env.MAINTAINERS || '';
   const skipNetwork = process.env.SKIP_URL_CHECK === '1';
 
   const maintainers = new Set(maintainersRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));

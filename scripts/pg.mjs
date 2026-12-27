@@ -16,16 +16,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isSafePublicHttpsUrl, normalizeUrlKey } from './lib/url-safety.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const SHORTENER_HOSTS = new Set([
-  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rb.gy', 'is.gd',
-  'shorturl.at', 'cutt.ly', 'ow.ly', 'buff.ly', 'tiny.cc', 'rebrand.ly'
-]);
-
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?|.*\.local$|.*\.internal$)/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -43,30 +38,6 @@ function readJson(relPath) {
   const full = path.resolve(ROOT, relPath);
   if (!fs.existsSync(full)) throw new Error(`Missing file: ${relPath}`);
   return JSON.parse(fs.readFileSync(full, 'utf8'));
-}
-
-function isSafePublicHttpsUrl(raw) {
-  if (typeof raw !== 'string' || !raw.trim()) return { ok: false, reason: 'URL must be a non-empty string' };
-  let u;
-  try { u = new URL(raw.trim()); } catch { return { ok: false, reason: 'Invalid URL format' }; }
-  if (u.protocol !== 'https:') return { ok: false, reason: 'Only https:// URLs are allowed' };
-  const host = u.hostname.toLowerCase();
-  if (PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    return { ok: false, reason: 'Raw IP or local/private host is not allowed' };
-  }
-  if (SHORTENER_HOSTS.has(host)) {
-    return { ok: false, reason: `URL shortener (${host}) is not allowed for security` };
-  }
-  return { ok: true, url: u.toString() };
-}
-
-function normalizeUrlKey(raw) {
-  try {
-    const u = new URL(raw.trim());
-    return `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, '') || '/'}`;
-  } catch {
-    return String(raw || '').trim().toLowerCase();
-  }
 }
 
 function verifyDataFile(relPath, checks) {
