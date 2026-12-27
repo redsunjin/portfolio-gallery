@@ -262,9 +262,9 @@
     <div class="try-bar" style="margin-top:8px;padding:10px 14px;" id="multimodal-bar">
       <strong style="font-size:13px;" data-i18n="mmLabel">🎬 AI 창작물 멀티모달 데모</strong>
       <span style="font-size:12.5px;color:var(--muted);" data-i18n="mmDesc">YouTube 영상 · AI 아티팩트 · 사운드 · 코드를 한 번에:</span>
-      <a class="btn" style="padding:5px 11px;font-size:12.5px;" href="./themes/tree-3d/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmTree">🌳 그루로 보기 ↗</a>
-      <a class="btn" style="padding:5px 11px;font-size:12.5px;" href="./themes/museum/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmMuseum">🏛️ 미술관으로 보기 ↗</a>
-      <a class="btn" style="padding:5px 11px;font-size:12.5px;" href="./themes/vinyl-shop/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmVinyl">💿 레코드 샵으로 보기 ↗</a>
+      <a class="btn" style="padding:5px 11px;font-size:12.5px;" data-mm-base="./themes/tree-3d/index.html?data=../../data/portfolio.multimodal.example.json" href="./themes/tree-3d/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmTree">🌳 그루로 보기 ↗</a>
+      <a class="btn" style="padding:5px 11px;font-size:12.5px;" data-mm-base="./themes/museum/index.html?data=../../data/portfolio.multimodal.example.json" href="./themes/museum/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmMuseum">🏛️ 미술관으로 보기 ↗</a>
+      <a class="btn" style="padding:5px 11px;font-size:12.5px;" data-mm-base="./themes/vinyl-shop/index.html?data=../../data/portfolio.multimodal.example.json" href="./themes/vinyl-shop/index.html?data=../../data/portfolio.multimodal.example.json" data-i18n="mmVinyl">💿 레코드 샵으로 보기 ↗</a>
     </div>
   </header>
 
@@ -375,13 +375,19 @@
     ko: {
       pageTitle: 'Portfolio Gallery · 오픈소스 포트폴리오 시각화 갤러리',
       navThemes: '테마 갤러리', navCommunity: '갤러리 커뮤니티', navHowto: '시작하기', navSubmit: '+ 내 갤러리 등록',
-      heroLead: '개발자와 학생 누구나 GitHub 저장소를 하나의 표준 JSON(<code translate="no">portfolio.json</code>)으로 모아, 다양한 3D 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.',
+      heroLead: n => `개발자와 학생 누구나 GitHub 저장소를 하나의 표준 JSON(<code translate="no">portfolio.json</code>)으로 모아, ${n}가지 3D 시각 테마로 나만의 포트폴리오 갤러리를 키우고 GitHub Pages로 공유하는 오픈소스 프로젝트입니다.`,
       tryLabel: '내 GitHub으로 바로 체험', tryPlaceholder: 'GitHub 아이디 입력 (예: octocat)', tryBtn: '내 작업으로 보기', tryLoading: '불러오는 중...', tryReset: '공식 데모로 돌아가기',
-      tryHint: '로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.',
-      tryConnected: u => `@${u} 데이터로 연결되었습니다! 아래 10가지 3D 테마를 눌러 바로 감상해 보세요.`,
+      tryHint: n => `로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장 등 ${n}가지 3D 테마로 즉시 시각화합니다.`,
+      tryFetching: u => `@${u}의 공개 저장소를 불러오는 중입니다...`,
+      tryConnected: (u, n) => `@${u} 데이터로 연결되었습니다! 아래 ${n}가지 3D 테마를 눌러 바로 감상해 보세요.`,
+      errNotFound: u => `"${u}" GitHub 계정을 찾을 수 없습니다.`,
+      errRateLimit: 'GitHub API 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.',
+      errApi: s => `GitHub API 오류 (${s})`,
+      errNoRepos: u => `"${u}" 계정에 공개 저장소가 없습니다.`,
+      statsFallback: '표준 portfolio.json 데이터를 연결하면 요약이 표시됩니다.',
       mmLabel: '🎬 AI 창작물 멀티모달 데모', mmDesc: 'YouTube 영상 · AI 아티팩트 · 사운드 · 코드를 한 번에:',
       mmTree: '🌳 그루로 보기 ↗', mmMuseum: '🏛️ 미술관으로 보기 ↗', mmVinyl: '💿 레코드 샵으로 보기 ↗',
-      mosaicHint: '✨ 클릭하면 해당 3D 샘플 월드로 바로 이동합니다 (10종 Live)',
+      mosaicHint: n => `✨ 클릭하면 해당 3D 샘플 월드로 바로 이동합니다 (${n}종 Live)`,
       themesHeading: '테마 갤러리', filterAll: '전체', searchPlaceholder: '테마·태그 검색...',
       commHeading: '갤러리 커뮤니티', commSubmit: '+ 내 포트폴리오 등록 (PR)',
       commLead: '각자 개인 레포로 만든 포트폴리오를 서로 구경하고 공유하는 공간입니다. <code translate="no">showcase.json</code> PR로 사이트 링크를 등록하고, 질문·테마 아이디어는 <a href="https://github.com/redsunjin/portfolio-gallery/discussions" target="_blank" rel="noopener noreferrer">Discussions</a> · <a href="https://github.com/redsunjin/portfolio-gallery/issues" target="_blank" rel="noopener noreferrer">Issues</a>에서 나눠 보세요! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">운영·승인 규칙</a>',
@@ -394,7 +400,8 @@
       dialogTitle: '🌍 커뮤니티 쇼케이스에 내 포트폴리오 등록',
       dialogDesc: '개인 데이터 파일(<code translate="no">data/portfolio.json</code>)이 아니라 완성된 사이트 링크 1건만 <code translate="no">showcase.json</code>에 추가해 PR로 등록해 주세요.',
       fieldAuthor: 'GitHub 아이디', fieldTheme: '사용한 테마', fieldTitle: '포트폴리오 제목', fieldUrl: '배포된 포트폴리오 URL (GitHub Pages 등)', fieldDesc: '한 줄 소개',
-      copyJson: 'JSON 복사하기', copiedJson: '복사 완료! ✓', prGuide: 'PR 등록 가이드 보기 ↗',
+      copyJson: 'JSON 복사하기', copiedJson: '복사 완료! ✓', copyFallback: '직접 선택해 복사해 주세요', prGuide: 'PR 등록 가이드 보기 ↗',
+      snippetTitle: (a, tm) => `${a}의 ${tm}`, snippetSummary: 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
       openTheme: t => `${t} 체험하기 ↗`, openUserTheme: u => `@${u} 보기 ↗`, officialDemo: '공식 데모', miniSample: '미니 샘플',
       visitPortfolio: '포트폴리오 방문 ↗', tryAuthor: '테마 바꿔 체험', themeSuffix: ' 테마',
       inviteTitle: '다음 주인공이 되어보세요', inviteDesc: '학생·개발자 누구나 이 오픈소스로 만든 나만의 포트폴리오를 커뮤니티에 등록하고 홍보할 수 있습니다.', inviteBtn: '+ 내 포트폴리오 등록하기',
@@ -403,13 +410,19 @@
     en: {
       pageTitle: 'Portfolio Gallery · Open-Source 3D GitHub Portfolio Showcase',
       navThemes: 'Themes', navCommunity: 'Community', navHowto: 'Get Started', navSubmit: '+ Submit Portfolio',
-      heroLead: 'An agent-native open-source gallery that turns any developer or student\'s GitHub work (<code translate="no">portfolio.json</code>) into 10 interactive 3D visual portfolios — zero build, hosted free on GitHub Pages.',
+      heroLead: n => `An agent-native open-source gallery that turns any developer or student's GitHub work (<code translate="no">portfolio.json</code>) into ${n} interactive 3D visual portfolios — zero build, hosted free on GitHub Pages.`,
       tryLabel: 'Try Live with GitHub ID', tryPlaceholder: 'Enter GitHub username (e.g. octocat)', tryBtn: 'Preview My Work', tryLoading: 'Loading...', tryReset: 'Back to Official Demo',
-      tryHint: 'Instantly visualizes public repositories grouped by language across all 10 3D themes — no login or backend required.',
-      tryConnected: u => `Connected to @${u}! Click any of the 10 3D themes below to explore your work.`,
+      tryHint: n => `Instantly visualizes public repositories grouped by language across all ${n} 3D themes — no login or backend required.`,
+      tryFetching: u => `Fetching public repositories for @${u}...`,
+      tryConnected: (u, n) => `Connected to @${u}! Click any of the ${n} 3D themes below to explore your work.`,
+      errNotFound: u => `GitHub account "${u}" was not found.`,
+      errRateLimit: 'GitHub API rate limit reached. Please try again in a moment.',
+      errApi: s => `GitHub API error (${s})`,
+      errNoRepos: u => `No public repositories found for "${u}".`,
+      statsFallback: 'Connect a standard portfolio.json dataset to view summary stats.',
       mmLabel: '🎬 AI Multimodal Creation Demo', mmDesc: 'YouTube videos, AI artifacts, audio & code together:',
       mmTree: '🌳 Open in Tree ↗', mmMuseum: '🏛️ Open in Museum ↗', mmVinyl: '💿 Open in Vinyl Shop ↗',
-      mosaicHint: '✨ Click any 3D preview tile to jump straight into that interactive world (10 Live)',
+      mosaicHint: n => `✨ Click any 3D preview tile to jump straight into that interactive world (${n} Live)`,
       themesHeading: '3D Theme Gallery', filterAll: 'All', searchPlaceholder: 'Search themes or tags...',
       commHeading: 'Community Showcase', commSubmit: '+ Submit Portfolio (PR)',
       commLead: 'Explore real portfolios hosted on personal GitHub Pages. Add your live link to <code translate="no">showcase.json</code> via PR, and share questions or theme ideas on <a href="https://github.com/redsunjin/portfolio-gallery/discussions" target="_blank" rel="noopener noreferrer">Discussions</a> &amp; <a href="https://github.com/redsunjin/portfolio-gallery/issues" target="_blank" rel="noopener noreferrer">Issues</a>! · <a href="./GOVERNANCE.md" target="_blank" rel="noopener noreferrer">Governance Rules</a>',
@@ -422,7 +435,8 @@
       dialogTitle: '🌍 Submit Your Portfolio to Community Showcase',
       dialogDesc: 'Never PR personal <code translate="no">data/portfolio.json</code> upstream — copy the single link entry below into <code translate="no">showcase.json</code> and open a PR.',
       fieldAuthor: 'GitHub Username', fieldTheme: 'Theme Used', fieldTitle: 'Portfolio Title', fieldUrl: 'Live Portfolio URL (GitHub Pages, etc.)', fieldDesc: 'Short Description',
-      copyJson: 'Copy JSON', copiedJson: 'Copied! ✓', prGuide: 'Open PR Guide ↗',
+      copyJson: 'Copy JSON', copiedJson: 'Copied! ✓', copyFallback: 'Please select and copy manually', prGuide: 'Open PR Guide ↗',
+      snippetTitle: (a, tm) => `${a}'s ${tm}`, snippetSummary: 'My interactive portfolio archive built with Portfolio Gallery.',
       openTheme: t => `Explore ${t} ↗`, openUserTheme: u => `View @${u} ↗`, officialDemo: 'Official Demo', miniSample: 'Mini Sample',
       visitPortfolio: 'Visit Portfolio ↗', tryAuthor: 'Try Other Themes', themeSuffix: ' theme',
       inviteTitle: 'Be Featured Next', inviteDesc: 'Any student or developer can showcase their Portfolio Gallery creation here via a simple PR.', inviteBtn: '+ Submit My Portfolio',
@@ -433,8 +447,10 @@
   function detectLang() {
     const q = (params.get('lang') || '').toLowerCase();
     if (q === 'en' || q === 'ko') return q;
-    const saved = localStorage.getItem('pg_lang');
-    if (saved === 'en' || saved === 'ko') return saved;
+    try {
+      const saved = localStorage.getItem('pg_lang');
+      if (saved === 'en' || saved === 'ko') return saved;
+    } catch {}
     return (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
   }
   let lang = detectLang();
@@ -493,21 +509,23 @@
 
   async function fetchGithubUserPortfolio(user) {
     const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
-    const cached = sessionStorage.getItem(cacheKey);
-    if (cached) return JSON.parse(cached);
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached);
+    } catch {}
 
     const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
       headers: { Accept: 'application/vnd.github+json' }
     });
-    if (res.status === 404) throw new Error(`"${user}" GitHub 계정을 찾을 수 없습니다.`);
-    if (res.status === 403) throw new Error('GitHub API 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.');
-    if (!res.ok) throw new Error(`GitHub API 오류 (${res.status})`);
+    if (res.status === 404) throw new Error(T().errNotFound(user));
+    if (res.status === 403) throw new Error(T().errRateLimit);
+    if (!res.ok) throw new Error(T().errApi(res.status));
     const raw = await res.json();
     if (!Array.isArray(raw) || raw.length === 0) {
-      throw new Error(`"${user}" 계정에 공개 저장소가 없습니다.`);
+      throw new Error(T().errNoRepos(user));
     }
     const portfolio = buildPortfolioFromGithub(user, raw);
-    sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(portfolio)); } catch {}
     return portfolio;
   }
 
@@ -533,11 +551,11 @@
 
   async function loadDemoStats() {
     try {
-      const res = await fetch('./data/portfolio.json');
+      const res = await fetch(registry.defaultData || './data/portfolio.json');
       if (!res.ok) throw new Error('fetch failed');
       renderStats(await res.json(), false);
     } catch {
-      statsEl.textContent = '표준 portfolio.json 데이터를 연결하면 요약이 표시됩니다.';
+      statsEl.textContent = T().statsFallback;
     }
   }
 
@@ -545,16 +563,16 @@
     const clean = user.trim().replace(/^@/, '');
     if (!clean) return;
     ghTryBtn.disabled = true;
-    ghTryBtn.textContent = '불러오는 중...';
+    ghTryBtn.textContent = T().tryLoading;
     tryHint.classList.remove('is-error');
-    tryHint.textContent = `@${clean}의 공개 저장소를 불러오는 중입니다...`;
+    tryHint.textContent = T().tryFetching(clean);
     try {
       const data = await fetchGithubUserPortfolio(clean);
       activeUser = clean;
       ghInput.value = clean;
       ghResetBtn.hidden = false;
       renderStats(data, true);
-      tryHint.textContent = `@${clean} 데이터로 연결되었습니다! 아래 테마 카드를 눌러 바로 감상해 보세요.`;
+      tryHint.textContent = T().tryConnected(clean, liveCount);
       const nextUrl = new URL(location.href);
       nextUrl.searchParams.set('user', clean);
       history.replaceState(null, '', nextUrl);
@@ -564,13 +582,14 @@
       tryHint.textContent = err.message;
     } finally {
       ghTryBtn.disabled = false;
-      ghTryBtn.textContent = '내 작업으로 보기';
+      ghTryBtn.textContent = T().tryBtn;
     }
   }
 
   // 2. Load registry.json and render interactive gallery
   const regRes = await fetch('./registry.json');
   const registry = await regRes.json();
+  const liveCount = (registry.themes || []).filter(t => t.status === 'live').length;
   const grid = document.getElementById('gallery-grid');
   const heroMosaic = document.getElementById('hero-mosaic');
   const countEl = document.getElementById('theme-count');
@@ -667,7 +686,7 @@
     ghInput.value = '';
     ghResetBtn.hidden = true;
     tryHint.classList.remove('is-error');
-    tryHint.textContent = '로그인 없이 공개 저장소를 언어별 가지·나무·별자리·책장으로 즉시 시각화합니다.';
+    tryHint.textContent = T().tryHint(liveCount);
     const nextUrl = new URL(location.href);
     nextUrl.searchParams.delete('user');
     history.replaceState(null, '', nextUrl);
@@ -815,10 +834,10 @@
     const tm = themeMetaMap[theme] || { title: theme };
     const snippet = {
       author,
-      title: subTitle.value.trim() || `${author}의 ${tm.title}`,
+      title: subTitle.value.trim() || T().snippetTitle(author, locThemeTitle(tm)),
       theme,
       url: subUrl.value.trim() || `https://${author}.github.io/portfolio-gallery/`,
-      summary: subDesc.value.trim() || 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
+      summary: subDesc.value.trim() || T().snippetSummary,
       date: new Date().toISOString().slice(0, 10)
     };
     subPreview.textContent = JSON.stringify(snippet, null, 2);
@@ -839,10 +858,10 @@
   copyJsonBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(subPreview.textContent);
-      copyJsonBtn.textContent = '복사 완료! ✓';
-      setTimeout(() => { copyJsonBtn.textContent = 'JSON 복사하기'; }, 1800);
+      copyJsonBtn.textContent = T().copiedJson;
+      setTimeout(() => { copyJsonBtn.textContent = T().copyJson; }, 1800);
     } catch {
-      copyJsonBtn.textContent = '직접 선택해 복사해 주세요';
+      copyJsonBtn.textContent = T().copyFallback;
     }
   });
 
@@ -853,9 +872,14 @@
     document.getElementById('lang-toggle').textContent = t.langBtn;
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const k = el.dataset.i18n;
-      if (t[k]) el.textContent = t[k];
+      const val = t[k];
+      if (typeof val === 'function') el.textContent = val(liveCount);
+      else if (val) el.textContent = val;
     });
-    document.getElementById('hero-lead').innerHTML = t.heroLead;
+    document.querySelectorAll('[data-mm-base]').forEach(a => {
+      a.href = `${a.dataset.mmBase}&lang=${lang}`;
+    });
+    document.getElementById('hero-lead').innerHTML = t.heroLead(liveCount);
     document.getElementById('comm-lead').innerHTML = t.commLead;
     document.getElementById('boundary-box').innerHTML = t.boundaryBox;
     document.getElementById('step-1').innerHTML = t.step1;
@@ -866,8 +890,8 @@
     document.getElementById('submit-dialog-desc').innerHTML = t.dialogDesc;
     ghInput.placeholder = t.tryPlaceholder;
     document.getElementById('hub-search').placeholder = t.searchPlaceholder;
-    if (!activeUser) tryHint.textContent = t.tryHint;
-    else tryHint.textContent = t.tryConnected(activeUser);
+    if (!activeUser) tryHint.textContent = t.tryHint(liveCount);
+    else tryHint.textContent = t.tryConnected(activeUser, liveCount);
 
     // Update dynamic filter chip & select labels
     document.querySelectorAll('[data-comm-theme]').forEach(btn => {
@@ -886,7 +910,7 @@
 
   document.getElementById('lang-toggle').addEventListener('click', () => {
     lang = lang === 'ko' ? 'en' : 'ko';
-    localStorage.setItem('pg_lang', lang);
+    try { localStorage.setItem('pg_lang', lang); } catch {}
     const nextUrl = new URL(location.href);
     nextUrl.searchParams.set('lang', lang);
     history.replaceState(null, '', nextUrl);

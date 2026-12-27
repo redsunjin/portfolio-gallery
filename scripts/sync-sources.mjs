@@ -17,13 +17,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { isSafePublicHttpsUrl, safeFetch } from './lib/url-safety.mjs';
 
 const VALID_KINDS = new Set(['code', 'video', 'artifact', 'image', 'audio', 'article', 'prompt', 'agent']);
-const SHORTENER_HOSTS = new Set([
-  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rb.gy', 'is.gd',
-  'shorturl.at', 'cutt.ly', 'ow.ly', 'buff.ly', 'tiny.cc', 'rebrand.ly'
-]);
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.0\.0\.0|\[?::1?\]?|\[?fe[89ab][0-9a-f]:|\[?f[cd][0-9a-f]{2}:|\[?::ffff:|.*\.local$|.*\.internal$)/i;
 
 const [mode, ...args] = process.argv.slice(2);
 
@@ -34,21 +30,6 @@ function hasFlag(list, flag) {
 function getFlag(list, flag, fallback = '') {
   const i = list.indexOf(flag);
   return i >= 0 && list[i + 1] && !list[i + 1].startsWith('--') ? list[i + 1] : fallback;
-}
-
-function isSafePublicHttpsUrl(raw) {
-  if (typeof raw !== 'string' || !raw.trim()) return { ok: false, reason: 'URL must be a non-empty string' };
-  let u;
-  try { u = new URL(raw.trim()); } catch { return { ok: false, reason: 'Invalid URL format' }; }
-  if (u.protocol !== 'https:') return { ok: false, reason: 'Only https:// URLs are allowed' };
-  const host = u.hostname.toLowerCase();
-  if (PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host) || /^\[?[0-9a-f:]+\]?$/.test(host)) {
-    return { ok: false, reason: 'Raw IP or local/private host is not allowed' };
-  }
-  if (SHORTENER_HOSTS.has(host)) {
-    return { ok: false, reason: `URL shortener (${host}) is not allowed for security` };
-  }
-  return { ok: true, url: u.toString() };
 }
 
 async function readTextLimited(res, maxBytes) {
@@ -157,18 +138,17 @@ function extractMetaFromHtml(html, baseUrl) {
 
 async function fetchOpenGraph(url) {
   try {
-    const res = await fetch(url, {
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8000),
+    const fetched = await safeFetch(url, {
+      timeoutMs: 8000,
       headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' }
     });
-    const finalCheck = isSafePublicHttpsUrl(res.url || url);
-    if (!finalCheck.ok) return { title: '', description: '', thumbnail: '' };
+    if (!fetched.ok) return { title: '', description: '', thumbnail: '' };
+    const res = fetched.response;
     if (!res.ok) return { title: '', description: '', thumbnail: '' };
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('text/html')) return { title: '', description: '', thumbnail: '' };
     const html = await readTextLimited(res, 131072);
-    return extractMetaFromHtml(html, finalCheck.url);
+    return extractMetaFromHtml(html, fetched.finalUrl);
   } catch {
     return { title: '', description: '', thumbnail: '' };
   }
@@ -516,9 +496,9 @@ async function runSync() {
         const feedUrl = src.playlistId
           ? `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(src.playlistId)}`
           : `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(src.channelId)}`;
-        const res = await fetch(feedUrl, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
-        const finalYt = isSafePublicHttpsUrl(res.url || feedUrl);
-        if (!finalYt.ok) throw new Error(`Unsafe redirect: ${finalYt.reason}`);
+        const fetched = await safeFetch(feedUrl, { timeoutMs: 10000, headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
+        if (!fetched.ok) throw new Error(fetched.reason);
+        const res = fetched.response;
         if (!res.ok) throw new Error(`YouTube RSS HTTP ${res.status}`);
         const xml = await readTextLimited(res, 2 * 1024 * 1024);
         const repos = parseYouTubeFeed(xml, src.limit || 10, Array.isArray(src.tools) ? src.tools : ['YouTube']);
@@ -529,11 +509,9 @@ async function runSync() {
         });
         report.push({ type: 'youtube', group: src.group || 'YouTube · 영상 아카이브', count: repos.length, status: 'ok' });
       } else if (src.type === 'rss' && src.url) {
-        const check = isSafePublicHttpsUrl(src.url);
-        if (!check.ok) throw new Error(check.reason);
-        const res = await fetch(check.url, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
-        const finalRss = isSafePublicHttpsUrl(res.url || check.url);
-        if (!finalRss.ok) throw new Error(`Unsafe redirect: ${finalRss.reason}`);
+        const fetched = await safeFetch(src.url, { timeoutMs: 10000, headers: { 'User-Agent': 'Portfolio-Gallery-Sync/1.0' } });
+        if (!fetched.ok) throw new Error(fetched.reason);
+        const res = fetched.response;
         if (!res.ok) throw new Error(`RSS HTTP ${res.status}`);
         const xml = await readTextLimited(res, 2 * 1024 * 1024);
         const repos = parseGenericFeed(xml, src.limit || 10, src.kind || 'article', Array.isArray(src.tools) ? src.tools : []);

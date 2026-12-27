@@ -57,7 +57,7 @@ function createCanaryDataset() {
       subtitle: 'Automated QA & Privacy Canary',
       eyebrow: 'QA · VERIFY',
       author: 'qa-bot',
-      date: '2026-12-25',
+      date: new Date().toISOString().slice(0, 10),
       notice: 'Privacy verification dataset'
     },
     owners: [

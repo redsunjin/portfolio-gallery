@@ -41,7 +41,7 @@ async function fetchAllPages(url) {
   let page = 1;
   while (true) {
     const sep = url.includes('?') ? '&' : '?';
-    const res = await fetch(`${url}${sep}per_page=100&page=${page}`, { headers });
+    const res = await fetch(`${url}${sep}per_page=100&page=${page}`, { headers, signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`GitHub API ${res.status} for ${url}`);
     const batch = await res.json();
     if (!Array.isArray(batch) || batch.length === 0) break;

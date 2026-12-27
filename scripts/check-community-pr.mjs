@@ -12,14 +12,9 @@
  */
 
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { isSafePublicHttpsUrl, normalizeUrlKey, safeFetch } from './lib/url-safety.mjs';
 
-const SHORTENER_HOSTS = new Set([
-  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rb.gy', 'is.gd',
-  'shorturl.at', 'cutt.ly', 'ow.ly', 'buff.ly', 'tiny.cc', 'rebrand.ly'
-]);
-
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?|.*\.local$|.*\.internal$)/i;
 const NOT_FOUND_TITLE_RE = /\b(404|page not found|site not found|there isn't a github pages site here)\b/i;
 
 function entryLabel(entry) {
@@ -29,43 +24,16 @@ function entryLabel(entry) {
   return `${who}${title}`;
 }
 
-function normalizeUrlKey(raw) {
-  try {
-    const u = new URL(raw.trim());
-    return `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, '') || '/'}`;
-  } catch {
-    return String(raw || '').trim().toLowerCase();
-  }
-}
-
-function isSafePublicHttpsUrl(raw) {
-  if (typeof raw !== 'string' || !raw.trim()) return { ok: false, reason: 'URL must be a string' };
-  let u;
-  try { u = new URL(raw.trim()); } catch { return { ok: false, reason: 'Invalid URL format' }; }
-  if (u.protocol !== 'https:') return { ok: false, reason: 'Only https:// URLs are allowed' };
-  const host = u.hostname.toLowerCase();
-  if (PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    return { ok: false, reason: 'Raw IP or local/private host is not allowed' };
-  }
-  if (SHORTENER_HOSTS.has(host)) {
-    return { ok: false, reason: `URL shortener (${host}) is not allowed for security` };
-  }
-  return { ok: true, url: u.toString() };
-}
-
 async function verifyLiveUrl(rawUrl) {
-  const check = isSafePublicHttpsUrl(rawUrl);
-  if (!check.ok) return check;
   try {
-    const res = await fetch(check.url, {
+    const fetched = await safeFetch(rawUrl, {
       method: 'GET',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8000),
+      timeoutMs: 8000,
       headers: { 'User-Agent': 'Portfolio-Gallery-Community-Gate/1.1' }
     });
-    const finalCheck = isSafePublicHttpsUrl(res.url || check.url);
-    if (!finalCheck.ok) return { ok: false, reason: `Redirected to unsafe URL: ${finalCheck.reason}` };
-    if (!res.ok) return { ok: false, reason: `HTTP ${res.status} from ${check.url}` };
+    if (!fetched.ok) return fetched;
+    const res = fetched.response;
+    if (!res.ok) return { ok: false, reason: `HTTP ${res.status} from ${fetched.finalUrl}` };
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('text/html')) {
       return { ok: false, reason: `Expected text/html page, got "${ct || 'unknown'}"` };
@@ -88,7 +56,7 @@ async function verifyLiveUrl(rawUrl) {
 
 function readJsonFromRef(ref, file) {
   try {
-    const out = execSync(`git show ${ref}:${file}`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const out = execFileSync('git', ['show', `${ref}:${file}`], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     return JSON.parse(out);
   } catch {
     return { entries: [] };
@@ -100,7 +68,7 @@ function getChangedFiles(baseRef) {
     return process.env.CHANGED_FILES.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   }
   try {
-    const out = execSync(`git diff --name-only ${baseRef}...HEAD`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const out = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     return out.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   } catch {
     return [];
@@ -112,7 +80,7 @@ async function main() {
   const prAuthor = (process.env.PR_AUTHOR || '').toLowerCase();
   const prCreatedAt = process.env.PR_CREATED_AT ? Date.parse(process.env.PR_CREATED_AT) : Date.now();
   const approvalsRaw = process.env.PR_APPROVERS || '[]';
-  const maintainersRaw = process.env.MAINTAINERS || 'redsunjin';
+  const maintainersRaw = process.env.MAINTAINERS || '';
   const skipNetwork = process.env.SKIP_URL_CHECK === '1';
 
   const maintainers = new Set(maintainersRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
