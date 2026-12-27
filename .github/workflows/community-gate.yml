@@ -30,6 +30,9 @@ jobs:
       - name: Run pg verify (registry, schema, privacy, XSS, community)
         run: node scripts/pg.mjs verify
 
+      - name: Run core unit tests (URL safety, SSRF guard, CLI)
+        run: node --test scripts/test-core.mjs
+
       - name: Run Community PR Security & Quorum Gate
         if: github.event.pull_request != null
         env:

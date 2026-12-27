@@ -12,8 +12,8 @@
  */
 
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
-import { isSafePublicHttpsUrl, normalizeUrlKey } from './lib/url-safety.mjs';
+import { execFileSync } from 'node:child_process';
+import { isSafePublicHttpsUrl, normalizeUrlKey, safeFetch } from './lib/url-safety.mjs';
 
 const NOT_FOUND_TITLE_RE = /\b(404|page not found|site not found|there isn't a github pages site here)\b/i;
 
@@ -25,18 +25,15 @@ function entryLabel(entry) {
 }
 
 async function verifyLiveUrl(rawUrl) {
-  const check = isSafePublicHttpsUrl(rawUrl);
-  if (!check.ok) return check;
   try {
-    const res = await fetch(check.url, {
+    const fetched = await safeFetch(rawUrl, {
       method: 'GET',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8000),
+      timeoutMs: 8000,
       headers: { 'User-Agent': 'Portfolio-Gallery-Community-Gate/1.1' }
     });
-    const finalCheck = isSafePublicHttpsUrl(res.url || check.url);
-    if (!finalCheck.ok) return { ok: false, reason: `Redirected to unsafe URL: ${finalCheck.reason}` };
-    if (!res.ok) return { ok: false, reason: `HTTP ${res.status} from ${check.url}` };
+    if (!fetched.ok) return fetched;
+    const res = fetched.response;
+    if (!res.ok) return { ok: false, reason: `HTTP ${res.status} from ${fetched.finalUrl}` };
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('text/html')) {
       return { ok: false, reason: `Expected text/html page, got "${ct || 'unknown'}"` };
@@ -59,7 +56,7 @@ async function verifyLiveUrl(rawUrl) {
 
 function readJsonFromRef(ref, file) {
   try {
-    const out = execSync(`git show ${ref}:${file}`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const out = execFileSync('git', ['show', `${ref}:${file}`], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     return JSON.parse(out);
   } catch {
     return { entries: [] };
@@ -71,7 +68,7 @@ function getChangedFiles(baseRef) {
     return process.env.CHANGED_FILES.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   }
   try {
-    const out = execSync(`git diff --name-only ${baseRef}...HEAD`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const out = execFileSync('git', ['diff', '--name-only', `${baseRef}...HEAD`], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     return out.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   } catch {
     return [];

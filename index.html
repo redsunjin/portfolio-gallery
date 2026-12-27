@@ -401,6 +401,7 @@
       dialogDesc: '개인 데이터 파일(<code translate="no">data/portfolio.json</code>)이 아니라 완성된 사이트 링크 1건만 <code translate="no">showcase.json</code>에 추가해 PR로 등록해 주세요.',
       fieldAuthor: 'GitHub 아이디', fieldTheme: '사용한 테마', fieldTitle: '포트폴리오 제목', fieldUrl: '배포된 포트폴리오 URL (GitHub Pages 등)', fieldDesc: '한 줄 소개',
       copyJson: 'JSON 복사하기', copiedJson: '복사 완료! ✓', copyFallback: '직접 선택해 복사해 주세요', prGuide: 'PR 등록 가이드 보기 ↗',
+      snippetTitle: (a, tm) => `${a}의 ${tm}`, snippetSummary: 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
       openTheme: t => `${t} 체험하기 ↗`, openUserTheme: u => `@${u} 보기 ↗`, officialDemo: '공식 데모', miniSample: '미니 샘플',
       visitPortfolio: '포트폴리오 방문 ↗', tryAuthor: '테마 바꿔 체험', themeSuffix: ' 테마',
       inviteTitle: '다음 주인공이 되어보세요', inviteDesc: '학생·개발자 누구나 이 오픈소스로 만든 나만의 포트폴리오를 커뮤니티에 등록하고 홍보할 수 있습니다.', inviteBtn: '+ 내 포트폴리오 등록하기',
@@ -435,6 +436,7 @@
       dialogDesc: 'Never PR personal <code translate="no">data/portfolio.json</code> upstream — copy the single link entry below into <code translate="no">showcase.json</code> and open a PR.',
       fieldAuthor: 'GitHub Username', fieldTheme: 'Theme Used', fieldTitle: 'Portfolio Title', fieldUrl: 'Live Portfolio URL (GitHub Pages, etc.)', fieldDesc: 'Short Description',
       copyJson: 'Copy JSON', copiedJson: 'Copied! ✓', copyFallback: 'Please select and copy manually', prGuide: 'Open PR Guide ↗',
+      snippetTitle: (a, tm) => `${a}'s ${tm}`, snippetSummary: 'My interactive portfolio archive built with Portfolio Gallery.',
       openTheme: t => `Explore ${t} ↗`, openUserTheme: u => `View @${u} ↗`, officialDemo: 'Official Demo', miniSample: 'Mini Sample',
       visitPortfolio: 'Visit Portfolio ↗', tryAuthor: 'Try Other Themes', themeSuffix: ' theme',
       inviteTitle: 'Be Featured Next', inviteDesc: 'Any student or developer can showcase their Portfolio Gallery creation here via a simple PR.', inviteBtn: '+ Submit My Portfolio',
@@ -445,8 +447,10 @@
   function detectLang() {
     const q = (params.get('lang') || '').toLowerCase();
     if (q === 'en' || q === 'ko') return q;
-    const saved = localStorage.getItem('pg_lang');
-    if (saved === 'en' || saved === 'ko') return saved;
+    try {
+      const saved = localStorage.getItem('pg_lang');
+      if (saved === 'en' || saved === 'ko') return saved;
+    } catch {}
     return (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
   }
   let lang = detectLang();
@@ -505,8 +509,10 @@
 
   async function fetchGithubUserPortfolio(user) {
     const cacheKey = `pg_gh_user_${user.toLowerCase()}`;
-    const cached = sessionStorage.getItem(cacheKey);
-    if (cached) return JSON.parse(cached);
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached);
+    } catch {}
 
     const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated`, {
       headers: { Accept: 'application/vnd.github+json' }
@@ -519,7 +525,7 @@
       throw new Error(T().errNoRepos(user));
     }
     const portfolio = buildPortfolioFromGithub(user, raw);
-    sessionStorage.setItem(cacheKey, JSON.stringify(portfolio));
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(portfolio)); } catch {}
     return portfolio;
   }
 
@@ -828,10 +834,10 @@
     const tm = themeMetaMap[theme] || { title: theme };
     const snippet = {
       author,
-      title: subTitle.value.trim() || `${author}의 ${tm.title}`,
+      title: subTitle.value.trim() || T().snippetTitle(author, locThemeTitle(tm)),
       theme,
       url: subUrl.value.trim() || `https://${author}.github.io/portfolio-gallery/`,
-      summary: subDesc.value.trim() || 'Portfolio Gallery로 만든 나만의 개발·학습 기록입니다.',
+      summary: subDesc.value.trim() || T().snippetSummary,
       date: new Date().toISOString().slice(0, 10)
     };
     subPreview.textContent = JSON.stringify(snippet, null, 2);
@@ -904,7 +910,7 @@
 
   document.getElementById('lang-toggle').addEventListener('click', () => {
     lang = lang === 'ko' ? 'en' : 'ko';
-    localStorage.setItem('pg_lang', lang);
+    try { localStorage.setItem('pg_lang', lang); } catch {}
     const nextUrl = new URL(location.href);
     nextUrl.searchParams.set('lang', lang);
     history.replaceState(null, '', nextUrl);

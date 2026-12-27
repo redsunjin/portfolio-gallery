@@ -43,3 +43,40 @@ export function normalizeUrlKey(raw) {
     return String(raw || '').trim().toLowerCase();
   }
 }
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * Fetch a public HTTPS URL while validating EVERY redirect hop BEFORE sending the request
+ * (prevents blind SSRF via 302 redirects to private/link-local/metadata IPs).
+ */
+export async function safeFetch(rawUrl, { method = 'GET', headers = {}, timeoutMs = 8000, maxRedirects = 5 } = {}) {
+  let current = rawUrl;
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const check = isSafePublicHttpsUrl(current);
+    if (!check.ok) {
+      return { ok: false, reason: hop === 0 ? check.reason : `Redirected to unsafe URL: ${check.reason}` };
+    }
+    const res = await fetch(check.url, {
+      method,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers
+    });
+    if (REDIRECT_STATUSES.has(res.status)) {
+      const loc = res.headers.get('location');
+      if (!loc) return { ok: false, reason: `HTTP ${res.status} redirect without Location header` };
+      try {
+        current = new URL(loc, check.url).toString();
+      } catch {
+        return { ok: false, reason: 'Invalid redirect Location URL' };
+      }
+      if (hop === maxRedirects) {
+        return { ok: false, reason: `Too many redirects (>${maxRedirects})` };
+      }
+      continue;
+    }
+    return { ok: true, response: res, finalUrl: check.url };
+  }
+  return { ok: false, reason: `Too many redirects (>${maxRedirects})` };
+}
